@@ -70,21 +70,23 @@ function getSuggestions(
     hasSelection && "Make an issue consistent.",
     // NOTE: the one suggestion that searches the web, see chat-search.ts
     hasSelection && "Look up the legal test for this.",
-    !hasSelection &&
-      intro.suggested > 0 &&
-      "Review the points suggested by AI.",
     hasSelection &&
       hasSource &&
       "What does the case description say about this?",
-    !hasSelection &&
-      intro.notFound > 0 &&
-      "Check the quotes that were not found in the case description.",
-    !hasSelection &&
-      intro.hasPlaceholderAmounts &&
-      "The amounts are placeholders. Ask me for the amount of the claim, then set the values.",
-    !hasSelection &&
-      isGenerated &&
-      "What did you leave out of the tree, and why?",
+    // TODO: play with suggestions for when nothing is selected. Removed for
+    // now, with what each was shown for:
+    // - "Review the points suggested by AI.", when some reasons have the
+    //   footnote "Suggested by AI" (intro.suggested). The way of working of
+    //   that name in chat-prompt.md is still there. The name is vague: what
+    //   it reviews are reasons that have no quote.
+    // - "Check the quotes that were not found in the case description.",
+    //   when some quotes were not found (intro.notFound)
+    // - "The amounts are placeholders. Ask me for the amount of the claim,
+    //   then set the values.", when the amounts are placeholders
+    //   (intro.hasPlaceholderAmounts). The open questions ask for the
+    //   amount now, see step 9 of prompt.md.
+    // - "What did you leave out of the tree, and why?", for a generated tree
+    //   (isGenerated). The open questions cover some of it.
   ].filter((suggestion) => typeof suggestion === "string");
 }
 
@@ -221,22 +223,18 @@ export function Chat() {
         TODO: consider an intro text of some kind here, maybe link to data security policy */}
         {/* NOTE: a generated tree opens its chat with the questions that the AI
         had when it built the tree: what it was unsure of or left out, see step 9
-        of prompt.md. A click sends a question back as the words of the user,
-        for the AI to take up, since the answer often needs talking over. They stay at the
-        top of the conversation, as its start. */}
+        of prompt.md. The user answers them by typing. They stay at the top of
+        the conversation, as its start.
+        TODO: the conventional select-text-to-ask: select some text of the
+        chat, like an open question, and a button by the selection quotes it
+        into the next message, to answer or ask about. */}
         {chat?.openQuestions && chat.openQuestions.length > 0 && (
           <div className="mr-2 py-1">
             <p>Open questions from generating this tree:</p>
             <ol className="mt-1 list-decimal space-y-1 pl-5">
               {chat.openQuestions.map((question) => (
-                <li key={question}>
-                  <button
-                    onClick={() => send(`About your question: ${question}`)}
-                    disabled={pending !== null}
-                    className="text-left wrap-anywhere select-text hover:underline disabled:cursor-not-allowed"
-                  >
-                    {question}
-                  </button>
+                <li key={question} className="wrap-anywhere select-text">
+                  {question}
                 </li>
               ))}
             </ol>
