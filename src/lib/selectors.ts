@@ -3,6 +3,7 @@ import { fromPairs, toPairs, values } from "es-toolkit/compat";
 
 import { TreeStoreState } from "@/hooks/use-tree-store";
 import { AppEdge, filterTreeEdges } from "@/lib/edge";
+import { getLongStepSourceIds } from "@/lib/edge-step";
 import { AppNode } from "@/lib/node";
 import { DecisionTree } from "@/lib/tree";
 import { Variable } from "@/lib/variable";
@@ -323,6 +324,18 @@ export function selectHasParentNode(
   nodeId: string | undefined,
 ): boolean {
   return Boolean(selectParentNode(state, nodeId));
+}
+
+// NOTE: memoized on the tree, so it is computed once for all of its edges
+const getLongStepSourceIdsOfTree = memoizeWeak(getLongStepSourceIds);
+
+/** Whether the edges of a node need the long step, see getLongStepSourceIds */
+export function selectIsLongStepSource(
+  state: TreeStoreState,
+  sourceId: string,
+): boolean {
+  const tree = state.trees[state.currentTreeId ?? ""];
+  return tree ? getLongStepSourceIdsOfTree(tree).has(sourceId) : false;
 }
 
 export function selectHasDecisionNodeSource(

@@ -6,13 +6,15 @@ import {
   getStraightPath,
 } from "@xyflow/react";
 
-import { useTreeStore } from "@/hooks/use-tree-store";
 import { useShowEVs, useTreeCanvas } from "@/hooks/use-tree-canvas";
+import { useTreeStore } from "@/hooks/use-tree-store";
 import { AppEdge } from "@/lib/edge";
+import { LONG_STEP_PX, SHORT_STEP_PX } from "@/lib/edge-step";
 import { convertProbabilityInputToDecimal } from "@/lib/percentage";
 import {
   selectComputedProbability,
   selectHasDecisionNodeSource,
+  selectIsLongStepSource,
   selectPathProbability,
   selectShouldShowProbabilityWarning,
 } from "@/lib/selectors";
@@ -22,11 +24,15 @@ import { formatProbability } from "@/utils/format";
 import { InlineEdit } from "./InlineEdit";
 import { WarningCircle } from "./WarningCircle";
 
+/** The space between the label of an edge and the vertical segment */
+const LABEL_MARGIN_PX = 6;
+
 /**
  * @see https://reactflow.dev/learn/customization/edge-labels
  */
 export function CustomEdge({
   id,
+  source,
   target,
   sourceX,
   sourceY,
@@ -62,9 +68,12 @@ export function CustomEdge({
   const { withoutProbabilityIds } = useTreeCanvas();
 
   // NOTE: assumes the edge is always left to right
-  // NOTE: empirically determined to provide enough space for a terminal node
-  // label not to overlap with the elbow sibiling subtree
-  const stepPositionPx = 80; // Absolute pixel distance from source
+  // NOTE: short, unless the vertical segment would cross the value of a
+  // terminal node, see getLongStepSourceIds
+  const isLongStep = useTreeStore((state) =>
+    selectIsLongStepSource(state, source),
+  );
+  const stepPositionPx = isLongStep ? LONG_STEP_PX : SHORT_STEP_PX;
   const [edgePath, labelX, labelY, , offsetY] =
     getSmoothStepPathWithAbsoluteStep({
       sourceX,
@@ -92,8 +101,14 @@ export function CustomEdge({
   const transformProb = `translate(-50%, -50%) translate(${translateX}px, ${labelY + adjY}px)`;
   const transformLabel = `translate(-50%, -100%) translate(${translateX}px, ${labelY + adjY}px)`;
 
-  // HACK: width by empirical testing... 30px min to fit "???" placeholder
-  const labelWidth = Math.max(30, (targetX - sourceX) / 1.5);
+  // NOTE: as wide as the segment after the elbow, which the label is centered
+  // on, less a margin on each side, so that it does not touch the vertical
+  // segment, which is at the long step for some nodes. 30px min to fit the
+  // "???" placeholder.
+  const labelWidth = Math.max(
+    30,
+    targetX - sourceX - stepPositionPx - 2 * LABEL_MARGIN_PX,
+  );
 
   return (
     <>

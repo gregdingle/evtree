@@ -358,9 +358,12 @@ export function arrangeSubtreeHelper(
     rootNodeId,
     subtreeNodes,
     subtreeEdges,
-    // NOTE: empirically determined to provide enough space for a terminal node
-    // label not to overlap with the elbow sibiling subtree
-    { horizontal: 280, vertical: 120 },
+    // NOTE: the width of a column, which is the segment of an edge before its
+    // elbow plus the segment after it, where the label is. Was 280 with a step
+    // of 80. Now 240, shorter by as much as the short step is, so that the
+    // segment after the elbow, and so the label, is as long as before. See
+    // SHORT_STEP_PX in edge-step.ts.
+    { horizontal: 240, vertical: 120 },
     { siblings: 0.25, parents: 1.5 },
     rightAligned,
   );
