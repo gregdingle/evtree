@@ -161,13 +161,19 @@ export function selectShouldShowProbabilityWarning(
   }
 
   // Find all sibling edges (edges from the same source node), excluding arrow edges
-  const treeEdges = filterTreeEdges(values(tree.edges));
-  const probabilitySum = treeEdges
+  const siblingProbabilities = filterTreeEdges(values(tree.edges))
     .filter((edge) => edge.source === targetEdge.source)
-    .reduce((sum, edge) => {
-      const probability = edgeProbabilities[edge.id];
-      return sum + (probability ?? 0);
-    }, 0);
+    .map((edge) => edgeProbabilities[edge.id] ?? null);
+  const probabilitySum = siblingProbabilities.reduce<number>(
+    (sum, probability) => sum + (probability ?? 0),
+    0,
+  );
+  // NOTE: no sum warning while a probability of the group is missing, which
+  // shows as "???" already. The missing one would count as 0, and the warning
+  // would be on the branches that are filled in, which are not what is wrong.
+  const isMissingProbability = siblingProbabilities.some(
+    (probability) => probability === null,
+  );
 
   const targetEdgeProbability = edgeProbabilities[edgeId] ?? 0;
   const lastEdited = state.display.lastEditedProbability;
@@ -181,6 +187,7 @@ export function selectShouldShowProbabilityWarning(
     // NOTE: suppress warning on the last edited edge, because we assume the
     // user intended it and will only want to change other edges if necessary
     (!isLastEdited &&
+      !isMissingProbability &&
       probabilitySum > 0 &&
       // NOTE: Should always allow small floating-point tolerance
       Math.abs(probabilitySum - 1) > 10 ** -significantDigits)
