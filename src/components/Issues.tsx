@@ -26,11 +26,14 @@ import { SubTreeView } from "./SubTreeView";
  *
  * NOTE: amounts are rounded like on the canvas, so the arithmetic may not add
  * up exactly
+ *
+ * NOTE: a missing amount is "???", the placeholder of the canvas
  */
 function useFormatAmount() {
   const currency = useTreeStore(selectCurrentCurrency);
   const rounding = useTreeStore(selectCurrentRounding);
-  return (value: number | null) => formatValue(value, currency, rounding);
+  return (value: number | null) =>
+    value === null ? "???" : formatValue(value, currency, rounding);
 }
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
@@ -65,7 +68,9 @@ export function Issues({ className, ...props }: IssuesProps) {
     );
   }
 
-  // NOTE: like the histogram, the arithmetic needs a complete tree
+  // NOTE: an incomplete tree is shown too, with "???" for what is missing,
+  // like the canvas, so that a tree can be read while it is being built. A
+  // missing number makes the expected values above it missing as well.
   const isComplete = roots.every(
     (root) =>
       root.expectedValue !== null &&
@@ -73,13 +78,6 @@ export function Issues({ className, ...props }: IssuesProps) {
         issue.occurrences.every((occurrence) => occurrence.isComplete),
       ),
   );
-  if (!isComplete) {
-    return (
-      <div className={className} {...props}>
-        <CanvasCenteredHelpMessage text="Missing probabilities or values" />
-      </div>
-    );
-  }
 
   return (
     <div
@@ -100,6 +98,7 @@ export function Issues({ className, ...props }: IssuesProps) {
         </p>
         {
           // TODO: put some sort of summary or intro to the page here?
+          // QUESTION: describe missing value placeholders here?
           roots.map((root) => (
             <div key={root.rootId} className="mb-12">
               {root.issues.map((issue, index) => (

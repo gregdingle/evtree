@@ -114,6 +114,9 @@ export function getIssues(
   }: NetExpectedValues,
 ): IssuesRoot[] {
   const getChildEdges = getChildEdgesGetter(tree);
+
+  // NOTE: missing for a node with anything missing under it, see
+  // computeNodeValues
   const getValue = (nodeId: string) => {
     const value = nodeValues[nodeId];
     return Number.isFinite(value) ? Number(value) : null;

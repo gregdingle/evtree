@@ -181,6 +181,25 @@ describe("getIssues", () => {
     const [occurrence] = getRoot(tree).issues[0]!.occurrences;
     expect(occurrence!.isComplete).toBe(false);
     expect(occurrence!.outcomes[0]!.probability).toBeNull();
+    // NOTE: not the sum of the other outcomes
+    expect(occurrence!.expectedValue).toBeNull();
+  });
+
+  test("should have no values above a missing probability", () => {
+    const tree = buildTree([
+      ["a", null, "", undefined],
+      ["b", "a", "Yes", "0.5", undefined],
+      ["c", "a", "No", "0.5", "0"],
+      ["d", "b", "High", undefined, "10"],
+      ["e", "b", "Low", "0.5", "0"],
+    ]);
+    const root = getRoot(tree);
+    const [top, below] = root.issues;
+    expect(root.expectedValue).toBeNull();
+    expect(top!.occurrences[0]!.outcomes[0]!.value).toBeNull();
+    expect(top!.occurrences[0]!.outcomes[1]!.value).toBe(0);
+    expect(top!.occurrences[0]!.isComplete).toBe(false);
+    expect(below!.occurrences[0]!.expectedValue).toBeNull();
   });
 
   test("should mark the best option of a decision", () => {

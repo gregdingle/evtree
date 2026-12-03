@@ -62,6 +62,11 @@ export const PROBABILITY_SUM_TOLERANCE = 1e-6;
  * node. In this way, the costs are "bubbled back up" in the expected value of
  * each node.
  *
+ * NOTE: a node with a missing value or probability anywhere under it has no
+ * value, shown as "???", and not a partial value from the children that are
+ * there, which would look like a result. Probabilities that are all there but
+ * do not add up to 1 still give a partial value, with a warning on the canvas.
+ *
  * QUESTION: should we support edge values like silver decisions?
  *
  * TODO: hourlyRate The hourly rate for legal costs
@@ -155,6 +160,7 @@ function computeNodeValuesRecursive(
 
   let expectedValue: number | null = null;
   let totalProbability = 0;
+  let isMissing = false;
 
   children.forEach(({ edgeId, nodeId }) => {
     const childNode = nodes[nodeId];
@@ -184,7 +190,9 @@ function computeNodeValuesRecursive(
     }
 
     // Only compute expected value for children with both value and probability
-    if (childValue !== null && childProbability !== null) {
+    if (childValue === null || childProbability === null) {
+      isMissing = true;
+    } else {
       if (expectedValue === null) {
         expectedValue = 0;
       }
@@ -204,8 +212,8 @@ function computeNodeValuesRecursive(
     );
   }
 
-  // Assign the computed value (partial or complete)
-  currentNode.data.value = expectedValue;
+  // Assign the computed value, partial if the probabilities do not add up
+  currentNode.data.value = isMissing ? null : expectedValue;
 }
 
 function updateChildEdgeProbability(

@@ -128,7 +128,7 @@ describe("computeNodeValues", () => {
     expect(nodes[2]!.data.value).toEqual(100);
   });
 
-  test("should ignore null children and compute from defined ones", () => {
+  test("should have no value when a child has no value", () => {
     const nodes: ComputeNode[] = [
       { id: "1", data: { value: null, cost: null, priorCosts: 0 } }, // Root decision node
       { id: "2a", data: { value: 100, cost: null, priorCosts: 0 } }, // Defined outcome A
@@ -144,8 +144,8 @@ describe("computeNodeValues", () => {
       keyBy(edges, (edge) => edge.id),
     );
 
-    // Root should get value from defined child only: 100 * 0.6 = 60
-    expect(nodes[0]!.data.value).toEqual(60);
+    // NOTE: not 100 * 0.6 = 60 from the defined child only
+    expect(nodes[0]!.data.value).toBeNull();
     expect(nodes[1]!.data.value).toEqual(100);
     expect(nodes[2]!.data.value).toBeNull();
   });
@@ -451,8 +451,8 @@ describe("computeNodeValues", () => {
     expect(edgesByKey["e1"]!.data?.probability).toEqual(0); // to null child
     expect(edgesByKey["e2"]!.data?.probability).toEqual(1); // to valued child
 
-    // Decision node should get the value of the only viable child
-    expect(nodesByKey["decision"]!.data.value).toEqual(100);
+    // NOTE: no value, because the option without a value could be the best
+    expect(nodesByKey["decision"]!.data.value).toBeNull();
   });
 });
 
