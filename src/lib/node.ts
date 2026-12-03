@@ -15,6 +15,7 @@ export type AppNode = Node<
   {
     valueExpr?: string;
     costExpr?: string;
+    // TODO: durationExpr, see the TODO on time estimates in expectedValue.ts
     description?: string;
   },
   NodeType

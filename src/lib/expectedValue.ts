@@ -69,6 +69,26 @@ export const PROBABILITY_SUM_TOLERANCE = 1e-6;
  *
  * QUESTION: should we support edge values like silver decisions?
  *
+ * TODO: time estimates, to go with the costs. A durationExpr on each chance
+ * and decision node, in months, decimals allowed, for how long that stage
+ * takes, like the 6 months to a ruling on summary judgment. An expression like
+ * costExpr, so that it can use variables like "trialDelay". Added up along a
+ * path like costs, in this same pass, for the time to resolution of each
+ * outcome, shown at the terminal node like "P=20%, 20 mo", and weighted by
+ * probability for the expected time at the root.
+ * - A duration per stage, and not a time from the start like daysFromStart,
+ *   which is computed. A duration stays right when a stage is inserted or a
+ *   subtree is moved or pasted, is the same for an issue on every path that it
+ *   is on, and cannot contradict a parent, like a child that starts before it.
+ * - Months, not days, which is how lawyers estimate, without false precision.
+ * - Calendar dates from an optional start date of the tree, like filingDate
+ *   below, counted on in the display, and not stored on nodes.
+ * - It changes no expected value. The discountRate below would, by the time
+ *   of each outcome, so it should be a setting of its own, off by default. A
+ *   cost would then be discounted from when its stage starts.
+ * - The AI fills in a duration only from dates or a schedule in the
+ *   description, and asks for the rest, see openQuestions in prompt.md.
+ *
  * TODO: hourlyRate The hourly rate for legal costs
  * TODO: discountRate The annual discount rate (as a decimal, e.g., 0.05 for 5%)
  * TODO: filingDate The filing date of the lawsuit
