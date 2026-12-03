@@ -2,6 +2,7 @@ import { nanoid } from "nanoid";
 
 import { CurrencyCode } from "./currency";
 import { AppEdge } from "./edge";
+import { LabelSize } from "./label-size";
 import { AppNode } from "./node";
 import { RoundingCode } from "./rounding";
 import { Variable } from "./variable";
@@ -19,12 +20,19 @@ export interface DecisionTree {
   currency?: CurrencyCode;
   rounding?: RoundingCode;
   terminalValueDisplay?: "outcome" | "net";
+  /** The size of the text on the canvas, DEFAULT_LABEL_SIZE if not set */
+  labelSize?: LabelSize;
 }
 
 export type DecisionTreeUpdatableProperties = Partial<
   Pick<
     DecisionTree,
-    "name" | "description" | "currency" | "rounding" | "terminalValueDisplay"
+    | "name"
+    | "description"
+    | "currency"
+    | "rounding"
+    | "terminalValueDisplay"
+    | "labelSize"
   >
 >;
 

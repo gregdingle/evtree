@@ -1,5 +1,6 @@
 import { AppEdge, createEdge } from "./edge";
-import { getLongStepSourceIds } from "./edge-step";
+import { getLongStepSourceIds, getStepPx } from "./edge-step";
+import { LabelSize } from "./label-size";
 import { AppNode, NodeType } from "./node";
 import { DecisionTree } from "./tree";
 
@@ -9,6 +10,7 @@ import { DecisionTree } from "./tree";
  */
 function buildTree(
   rows: [string, string | null, NodeType, number, number][],
+  labelSize?: LabelSize,
 ): DecisionTree {
   const nodes: Record<string, AppNode> = {};
   const edges: Record<string, AppEdge> = {};
@@ -25,7 +27,7 @@ function buildTree(
       edges[edge.id] = edge;
     }
   });
-  return { id: "t", name: "Test", createdAt: "", nodes, edges };
+  return { id: "t", name: "Test", createdAt: "", nodes, edges, labelSize };
 }
 
 describe("getLongStepSourceIds", () => {
@@ -62,5 +64,31 @@ describe("getLongStepSourceIds", () => {
       ["b", "node", "terminal", 600, 400],
     ]);
     expect(getLongStepSourceIds(tree).size).toBe(0);
+  });
+
+  test("should reach further for the text of a terminal node at the large label size", () => {
+    // NOTE: the text of the terminal node is 22 pixels below the lowest child,
+    // which is clear of it at the small size, 20, and not at the large, 25
+    const rows: [string, string | null, NodeType, number, number][] = [
+      ["root", null, "chance", 0, 300],
+      ["node", "root", "chance", 250, 100],
+      ["end", "root", "terminal", 250, 222],
+      ["a", "node", "terminal", 500, 0],
+      ["b", "node", "terminal", 500, 200],
+    ];
+    expect(getLongStepSourceIds(buildTree(rows, "small")).size).toBe(0);
+    expect([...getLongStepSourceIds(buildTree(rows, "large"))]).toEqual([
+      "node",
+    ]);
+    // NOTE: large is the default
+    expect([...getLongStepSourceIds(buildTree(rows))]).toEqual(["node"]);
+  });
+});
+
+describe("getStepPx", () => {
+  test("should make only the long step longer at the large label size", () => {
+    expect(getStepPx(false, "small")).toBe(getStepPx(false, "large"));
+    expect(getStepPx(true, "small")).toBe(80);
+    expect(getStepPx(true, "large")).toBe(100);
   });
 });

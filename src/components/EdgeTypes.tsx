@@ -9,10 +9,11 @@ import {
 import { useShowEVs, useTreeCanvas } from "@/hooks/use-tree-canvas";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import { AppEdge } from "@/lib/edge";
-import { LONG_STEP_PX, SHORT_STEP_PX } from "@/lib/edge-step";
+import { getStepPx } from "@/lib/edge-step";
 import { convertProbabilityInputToDecimal } from "@/lib/percentage";
 import {
   selectComputedProbability,
+  selectCurrentLabelSize,
   selectHasDecisionNodeSource,
   selectIsLongStepSource,
   selectPathProbability,
@@ -73,7 +74,8 @@ export function CustomEdge({
   const isLongStep = useTreeStore((state) =>
     selectIsLongStepSource(state, source),
   );
-  const stepPositionPx = isLongStep ? LONG_STEP_PX : SHORT_STEP_PX;
+  const labelSize = useTreeStore(selectCurrentLabelSize);
+  const stepPositionPx = getStepPx(isLongStep, labelSize);
   const [edgePath, labelX, labelY, , offsetY] =
     getSmoothStepPathWithAbsoluteStep({
       sourceX,

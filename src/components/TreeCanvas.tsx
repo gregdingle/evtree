@@ -13,8 +13,10 @@ import "@xyflow/react/dist/style.css";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { useDarkMode } from "@/hooks/use-dark-mode";
 import { NO_IDS, TreeCanvasContext } from "@/hooks/use-tree-canvas";
+import { useTreeStore } from "@/hooks/use-tree-store";
 import { AppEdge } from "@/lib/edge";
 import { AppNode } from "@/lib/node";
+import { selectCurrentLabelSize } from "@/lib/selectors";
 
 import { edgeTypes } from "./EdgeTypes";
 import { nodeTypes } from "./NodeTypes";
@@ -40,6 +42,16 @@ export function TreeCanvas({
   // Get system color mode preference
   const colorMode = useDarkMode() ? "dark" : "light";
 
+  // NOTE: the text of nodes and edges takes its size from here, so this sets
+  // the size of all of it, see the Label Size setting in TreeProperties.tsx.
+  // Small is the size of the page, and large, the default, a step above
+  // text-lg.
+  // NOTE: the long step of an edge grows with the text, see getStepPx in
+  // edge-step.ts
+  // TODO: with large text, a label wraps sooner, because the width of a
+  // column, in layout.ts, does not grow with the text
+  const isLargeLabels = useTreeStore(selectCurrentLabelSize) === "large";
+
   // NOTE: Responsive design! Read-only mode for below medium size screens
   const isMediumScreenSizeOrLarger = useBreakpoint("md");
   const isReadOnly = readOnly || !isMediumScreenSizeOrLarger;
@@ -62,6 +74,7 @@ export function TreeCanvas({
         nodesFocusable={!isReadOnly}
         edgesFocusable={!isReadOnly}
         {...props}
+        className={`${props.className ?? ""} ${isLargeLabels ? "text-xl" : ""}`}
       >
         {children}
       </ReactFlow>

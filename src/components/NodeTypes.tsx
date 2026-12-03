@@ -2,8 +2,8 @@ import { ReactNode, useEffect, useState } from "react";
 
 import { Handle, NodeProps, Position } from "@xyflow/react";
 
-import { useTreeStore } from "@/hooks/use-tree-store";
 import { useShowEVs, useTreeCanvas } from "@/hooks/use-tree-canvas";
+import { useTreeStore } from "@/hooks/use-tree-store";
 import { normalizeTerminalValue, safeEvalExpr } from "@/lib/expectedValue";
 import { AppNode } from "@/lib/node";
 import {
@@ -75,7 +75,10 @@ const BaseNode = ({
         branch that leads to the node. The values in the view are net of it.
       */}
       {data.costExpr && !isStatic && (
-        <div className="absolute -top-6.5 left-1/2 -translate-x-1/2 transform text-center whitespace-nowrap">
+        // NOTE: offsets above and below a node are in em, not rem, so that
+        // they grow with the text, see the Label Size setting in TreeCanvas.tsx.
+        // At the small size, 1em is 16px, which is what the rem values were.
+        <div className="absolute -top-[1.625em] left-1/2 -translate-x-1/2 transform text-center whitespace-nowrap">
           <InlineEdit
             value={data.costExpr}
             onCommit={(value) => updateNodeData(id, { costExpr: value })}
@@ -97,7 +100,7 @@ const BaseNode = ({
             text-green-600 italic
             dark:text-green-400
             ${hasParent ? "" : "font-semibold"}
-            ${hasParent ? "-bottom-8 border" : "-bottom-9 border-3"}
+            ${hasParent ? "-bottom-[2em] border" : "-bottom-[2.25em] border-3"}
             rounded-md
             px-1
           `}
@@ -194,7 +197,9 @@ const ChanceNode = ({ data, selected, id }: NodeProps<AppNode>) => {
 const TerminalNode = ({ data, selected, id }: NodeProps<AppNode>) => {
   const { updateNodeData } = useTreeStore.getState();
 
-  const pathProbability = useTreeStore((state) => selectPathProbability(state, id));
+  const pathProbability = useTreeStore((state) =>
+    selectPathProbability(state, id),
+  );
   const isZeroProbability = pathProbability === 0;
   const hasParent = useTreeStore((state) => selectHasParentNode(state, id));
   // NOTE: Responsive design! No toolbar for below medium size screens, so always showEVs
@@ -236,7 +241,14 @@ const TerminalNode = ({ data, selected, id }: NodeProps<AppNode>) => {
     }
   }, [variables, valueExpr]);
 
-  const topOffset = showPathProbability ? "-top-2.5" : "top-0.5";
+  // NOTE: the value, and the path probability under it, are centered on the
+  // middle of the triangle, which is 15px down and does not grow with the
+  // text. The offsets in em grow with the text, see the Label Size setting in
+  // TreeCanvas.tsx. At the small size, 1em is 16px, which gives -10px, 2px and
+  // 16px, as these were in rem.
+  const topOffset = showPathProbability
+    ? "top-[calc(15px-1.5625em)]"
+    : "top-[calc(15px-0.8125em)]";
   return (
     <div
       // QUESTION: should also "nodrag" when not selected?
@@ -325,7 +337,7 @@ const TerminalNode = ({ data, selected, id }: NodeProps<AppNode>) => {
         </InlineEdit>
       </div>
       {showPathProbability && (
-        <div className={`absolute top-4 left-9 italic`}>
+        <div className={`absolute top-[calc(15px+0.0625em)] left-9 italic`}>
           {
             // NOTE: don't show the ??? placeholder for null pathProbability
             formatProbability(pathProbability, 1, "")

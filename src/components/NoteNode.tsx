@@ -58,7 +58,9 @@ export const NoteNode = ({ data, selected, id, width }: NodeProps<AppNode>) => {
       // NOTE: opaque canvas-colored base so the translucent note colors don't
       // show underlying nodes, edges and labels. Notes are on top of those.
       // NOTE: see .react-flow__node-note in src/app/globals.css
-      className={`nopan group relative bg-amber-50 dark:bg-neutral-900 ${selected ? "cursor-move" : "cursor-pointer"}`}
+      // NOTE: text-base so that the Label Size setting, see TreeCanvas.tsx,
+      // does not change the size of a note
+      className={`nopan group relative text-base bg-amber-50 dark:bg-neutral-900 ${selected ? "cursor-move" : "cursor-pointer"}`}
     >
       <div
         // NOTE: border-dashed should match the strokeDasharray of ArrowEdge

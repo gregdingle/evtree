@@ -153,6 +153,9 @@ export function computeLayoutedNodeOffsets(
  * @see https://reactflow.dev/examples/layout/auto-layout
  * @see https://d3js.org/d3-hierarchy/tree
  * @see https://codesandbox.io/p/sandbox/react-flow-d3-hierarchy-7p8xnf
+ *
+ * TODO: make auto-arrange better for the "Bathtub Blues" example, see
+ * src/data/demo-bathtub-tree.json
  */
 export const getLayoutedElementsD3 = (
   rootNodeId: string,

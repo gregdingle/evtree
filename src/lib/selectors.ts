@@ -4,6 +4,7 @@ import { fromPairs, toPairs, values } from "es-toolkit/compat";
 import { TreeStoreState } from "@/hooks/use-tree-store";
 import { AppEdge, filterTreeEdges } from "@/lib/edge";
 import { getLongStepSourceIds } from "@/lib/edge-step";
+import { DEFAULT_LABEL_SIZE, LabelSize } from "@/lib/label-size";
 import { AppNode } from "@/lib/node";
 import { DecisionTree } from "@/lib/tree";
 import { Variable } from "@/lib/variable";
@@ -74,6 +75,11 @@ export function selectCurrentTerminalValueDisplay(
 ): "outcome" | "net" {
   const currentTree = selectCurrentTree(state);
   return currentTree?.terminalValueDisplay ?? "net";
+}
+
+export function selectCurrentLabelSize(state: TreeStoreState): LabelSize {
+  const currentTree = selectCurrentTree(state);
+  return currentTree?.labelSize ?? DEFAULT_LABEL_SIZE;
 }
 
 export interface NetExpectedValues {

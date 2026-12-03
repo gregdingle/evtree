@@ -1,6 +1,7 @@
 import { keys, toPairs } from "es-toolkit/compat";
 
 import { CURRENCIES, CurrencyCode } from "@/lib/currency";
+import { DEFAULT_LABEL_SIZE, LabelSize } from "@/lib/label-size";
 import { ROUNDING, RoundingCode } from "@/lib/rounding";
 import { DecisionTree, DecisionTreeUpdatableProperties } from "@/lib/tree";
 
@@ -74,6 +75,17 @@ export function TreeProperties({
         options={[
           { value: "net", label: "Net Value" },
           { value: "outcome", label: "Outcome Value" },
+        ]}
+      />
+      <PropertyInput
+        label="Label Size"
+        info={`Determines the size of the text \non the tree`}
+        select
+        value={currentTree.labelSize ?? DEFAULT_LABEL_SIZE}
+        onChange={(value) => updateTreeData({ labelSize: value as LabelSize })}
+        options={[
+          { value: "small", label: "Small" },
+          { value: "large", label: "Large" },
         ]}
       />
       <hr className="my-6 border-gray-500" />

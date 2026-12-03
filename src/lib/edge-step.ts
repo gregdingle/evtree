@@ -1,6 +1,7 @@
 import { values } from "es-toolkit/compat";
 
 import { filterTreeEdges } from "./edge";
+import { DEFAULT_LABEL_SIZE, LabelSize } from "./label-size";
 import { AppNode } from "./node";
 import { DecisionTree } from "./tree";
 
@@ -11,21 +12,43 @@ import { DecisionTree } from "./tree";
  * NOTE: short, so that the branches of a node split close to it. Long only
  * where a short one would cross the value of a terminal node, see
  * getLongStepSourceIds.
+ *
+ * NOTE: the short step does not depend on the size of the text, the long step
+ * does, see getStepPx
  */
 export const SHORT_STEP_PX = 40;
-export const LONG_STEP_PX = 80;
+const LONG_STEP_PX = 80;
 
 /**
- * How far right of a terminal node its value and path probability reach, like
- * "-$243K P=1.5%", which is about 62 pixels when measured
+ * How far right of a terminal node its value and path probability reach, at
+ * the small label size. "-$43K P=20.0%" reaches 77 pixels when measured, in
+ * Hapless Harvest, and 94 at the large size.
  *
  * TODO: a longer amount, like "-$1.25M P=12.5%", reaches further. Measure the
  * text, if this is not enough.
  */
 const TERMINAL_TEXT_PX = 80;
 
-/** The height of the two lines of text of a terminal node, about its middle */
+/**
+ * The height of the two lines of text of a terminal node, about its middle, at
+ * the small label size
+ */
 const TERMINAL_TEXT_HALF_HEIGHT_PX = 20;
+
+/**
+ * How much bigger the text of a node is than at the small label size, for the
+ * long step and the text of a terminal node, see the Label Size setting in
+ * TreeCanvas.tsx. Large is text-xl, 20px, from 16px.
+ */
+const LABEL_SCALE: Record<LabelSize, number> = { small: 1, large: 1.25 };
+
+/** Where the vertical segment of an edge is, see SHORT_STEP_PX */
+export function getStepPx(
+  isLongStep: boolean,
+  labelSize: LabelSize = DEFAULT_LABEL_SIZE,
+): number {
+  return isLongStep ? LONG_STEP_PX * LABEL_SCALE[labelSize] : SHORT_STEP_PX;
+}
 
 function getCenterY(node: AppNode): number {
   return node.position.y + (node.measured?.height ?? 0) / 2;
@@ -48,6 +71,10 @@ export function getLongStepSourceIds(tree: DecisionTree): Set<string> {
     (childIds[edge.source] ??= []).push(edge.target);
   });
 
+  const scale = LABEL_SCALE[tree.labelSize ?? DEFAULT_LABEL_SIZE];
+  const textPx = TERMINAL_TEXT_PX * scale;
+  const halfHeightPx = TERMINAL_TEXT_HALF_HEIGHT_PX * scale;
+
   const ids = new Set<string>();
   Object.entries(childIds).forEach(([sourceId, targetIds]) => {
     const source = tree.nodes[sourceId];
@@ -67,9 +94,9 @@ export function getLongStepSourceIds(tree: DecisionTree): Set<string> {
       const y = getCenterY(terminal);
       return (
         stepX >= textLeft &&
-        stepX <= textLeft + TERMINAL_TEXT_PX &&
-        y + TERMINAL_TEXT_HALF_HEIGHT_PX >= top &&
-        y - TERMINAL_TEXT_HALF_HEIGHT_PX <= bottom
+        stepX <= textLeft + textPx &&
+        y + halfHeightPx >= top &&
+        y - halfHeightPx <= bottom
       );
     });
     if (isCrossing) {
