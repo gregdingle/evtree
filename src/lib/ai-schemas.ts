@@ -124,7 +124,7 @@ export const AITreeSchema = z
     openQuestions: z
       .array(z.string())
       .describe(
-        "Up to five questions to the user whose answers would make the tree better, the most important first. Empty when there are none.",
+        "Up to three questions to the user whose answers would make the tree better, the most important first. Empty when there are none.",
       ),
   })
   // NOTE: each message names the node, so that it could be sent back to the AI

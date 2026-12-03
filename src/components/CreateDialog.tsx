@@ -45,6 +45,9 @@ interface CreateDialogProps {
   onGenerated?: () => void;
 }
 
+/** The most open questions that the chat opens with */
+const MAX_OPEN_QUESTIONS = 3;
+
 /**
  * @see https://tailwindcss.com/plus/ui-blocks/application-ui/overlays/modal-dialogs
  *
@@ -165,7 +168,11 @@ export function CreateDialog({
         fileName: aiSourceFileName ?? undefined,
       });
       setIssues(decisionTree.id, aiTreeStructure.issues);
-      setOpenQuestions(decisionTree.id, aiTreeStructure.openQuestions);
+      // NOTE: at most three, as the prompt asks, see step 9 of prompt.md
+      setOpenQuestions(
+        decisionTree.id,
+        aiTreeStructure.openQuestions.slice(0, MAX_OPEN_QUESTIONS),
+      );
       // TODO: optimize auto arrange, figure out what's going on with timing,
       // avoid spurious undo stack entries
       setTimeout(() => {
