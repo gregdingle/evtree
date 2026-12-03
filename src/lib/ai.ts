@@ -63,11 +63,19 @@ function getAIModel(
     // NOTE: AgentPlatformBackend is the renamed VertexAIBackend in firebase 13.
     // It defaults to the "global" location, recommended by Firebase, where the
     // old VertexAIBackend defaulted to "us-central1".
-    // TODO: pass useLimitedUseAppCheckTokens: true, deploy, and then turn on
-    // replay protection for Firebase AI Logic in the App Check console, so that
-    // a captured App Check token can't be used again. Turning it on in the
-    // console first would probably fail requests from the live app.
-    getAI(firebaseApp, { backend: new AgentPlatformBackend() }),
+    // NOTE: limited-use App Check tokens, a new one for each request, so that
+    // replay protection can be turned on for Firebase AI Logic in the App
+    // Check console, and a captured token can't be used again. It adds some
+    // latency to each request. See
+    // https://firebase.google.com/docs/ai-logic/app-check
+    // TODO: after this is deployed, set replay protection to "Monitoring only"
+    // in the console, watch the "Unverified: Reused token" metric, and then
+    // set it to "Enforced". Enforcing it before this is deployed would fail
+    // the requests of the live app, and of any browser with an old build.
+    getAI(firebaseApp, {
+      backend: new AgentPlatformBackend(),
+      useLimitedUseAppCheckTokens: true,
+    }),
     {
       // NOTE: gemini-2.0 models were shut down June 1, 2026 and gemini-2.5
       // models October 20, 2026. gemini-3.8-flash is Firebase's recommended
