@@ -126,7 +126,7 @@ export function Histogram(props: HistogramProps) {
             const breakpoint = parseFloat(e.currentTarget.value);
             setBreakpoint(Number.isFinite(breakpoint) ? breakpoint : 1);
           }}
-          className="mx-4 rounded border-2 p-1"
+          className="mx-4 rounded border p-1"
           style={{
             // NOTE: dynamically size input to fit content, +4 for up-down buttons
             width: `${Math.max(3, (breakpoint ?? "").toString().length + 4)}ch`,

@@ -119,7 +119,7 @@ export const PropertyInput = React.forwardRef<
               // feedback link below it, see RightSidePanel. The panel is as
               // tall as the window and does not scroll, so the textarea
               // scrolls instead.
-              className={`${fixedHeight ? "" : "field-sizing-content max-h-[calc(100vh-42rem)]"} min-h-27 min-w-0 flex-3/4 rounded-md p-1 ${disabled ? "border-0" : "border-2"}`}
+              className={`${fixedHeight ? "" : "field-sizing-content max-h-[calc(100vh-42rem)]"} min-h-27 min-w-0 flex-3/4 rounded-md p-1 ${disabled ? "border-0" : "border"}`}
               rows={4}
               spellCheck={false}
               {...props}
@@ -142,7 +142,7 @@ export const PropertyInput = React.forwardRef<
             onInput={(e) => onChange?.(e.currentTarget.value)}
             disabled={disabled}
             className={`min-w-0 flex-1/4 rounded-md p-1 ${
-              disabled ? "border-0" : "border-2"
+              disabled ? "border-0" : "border"
             }`}
           >
             {options?.map((option) => (
@@ -162,7 +162,7 @@ export const PropertyInput = React.forwardRef<
             onBlur={handleBlur}
             disabled={disabled}
             className={`min-w-0 flex-1/4 rounded-md p-1 ${
-              disabled ? "border-0" : "border-2"
+              disabled ? "border-0" : "border"
             }`}
             spellCheck={false}
             {...props}

@@ -135,7 +135,7 @@ export function VariablesInput({
               onInput={(e) => handleNameChange(index, e.currentTarget.value)}
               {...historyHold}
               placeholder={`${scope.slice(0, 4)}var${index + 1}`}
-              className="min-w-0 rounded-md border-2 p-1 text-sm"
+              className="min-w-0 rounded-md border p-1 text-sm"
               spellCheck={false}
             />
             <span className="text-gray-500 dark:text-gray-400">=</span>
@@ -147,7 +147,7 @@ export function VariablesInput({
               placeholder={
                 scope === "probability" ? `0.${index + 1}` : `${index + 1}000`
               }
-              className="min-w-0 rounded-md border-2 p-1 text-sm"
+              className="min-w-0 rounded-md border p-1 text-sm"
               step={scope === "probability" ? 0.1 : 1000}
               // QUESTION: always a good idea to have var values >= 0 ?
               min={0}

@@ -311,7 +311,7 @@ export function Chat() {
             placeholder="Ask about your tree"
             rows={2}
             spellCheck={false}
-            className="field-sizing-content max-h-40 min-h-14 min-w-0 flex-1 rounded-md border-2 p-1"
+            className="field-sizing-content max-h-40 min-h-14 min-w-0 flex-1 rounded-md border p-1"
           />
           {pending ? (
             <button

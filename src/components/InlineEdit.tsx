@@ -53,7 +53,10 @@ export function InlineEdit({
 
   // NOTE: the same background while editing as on hover, so that the text
   // does not seem to change place when clicked
-  const finalInputClassName = `${inputClassName ?? defaultInputClassName} rounded bg-gray-100 dark:bg-gray-700`;
+  // NOTE: a 1px outline in place of the focus ring of the browser, which is
+  // about 2px, like the 1px border of the inputs of the side panels. It is
+  // scaled with the zoom of the canvas.
+  const finalInputClassName = `${inputClassName ?? defaultInputClassName} rounded bg-gray-100 outline outline-blue-600 dark:bg-gray-700 dark:outline-blue-400`;
   const finalDisplayClassName = displayClassName ?? defaultDisplayClassName;
   const [isEditing, setIsEditing] = useState(false);
   const [editingValue, setEditingValue] = useState("");
