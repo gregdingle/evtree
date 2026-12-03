@@ -222,7 +222,13 @@ export const getLayoutedElementsD3 = (
   // Right-aligned mode: align all terminal nodes to the same depth
   // while maintaining depth-first ordering to prevent branch crossings
   if (rightAligned) {
-    applyRightAlignedLayout(root, edges, hierarchyData, nodeSpacing);
+    applyRightAlignedLayout(
+      root,
+      edges,
+      hierarchyData,
+      nodeSpacing,
+      separate.parents,
+    );
   }
 
   // Create node position map
@@ -295,6 +301,7 @@ function applyRightAlignedLayout(
   edges: AppEdge[],
   hierarchyData: { id: string; children?: unknown[] },
   nodeSpacing: { horizontal: number; vertical: number },
+  parentsSeparation = 1,
 ): void {
   const childrenMap = getParentToChildNodeMap(edges);
   type HierarchyNodeType = ReturnType<typeof hierarchy<{ id: string }>>;
@@ -322,20 +329,30 @@ function applyRightAlignedLayout(
   );
 
   // Calculate spacing and center position (LR layout uses vertical spacing for y axis)
-  const spacing = nodeSpacing.vertical;
+  // NOTE: one row between terminals of the same parent, and more between
+  // terminals of different parents, like the separation of the tree layout
+  const gaps = terminalNodes
+    .slice(1)
+    .map(
+      (terminal, index) =>
+        nodeSpacing.vertical *
+        (terminal.parent === terminalNodes[index]!.parent
+          ? 1
+          : parentsSeparation),
+    );
   const originalPositions = terminalNodes.map((t) => t.x ?? 0);
   const avgPosition =
     originalPositions.reduce((sum, pos) => sum + pos, 0) /
     originalPositions.length;
-  const totalHeight = (terminalNodes.length - 1) * spacing;
+  const totalHeight = gaps.reduce((sum, gap) => sum + gap, 0);
   let currentPosition = avgPosition - totalHeight / 2;
 
-  // Position terminals with even spacing (LR layout: y is depth, x is position)
-  for (const terminal of terminalNodes) {
+  // Position terminals (LR layout: y is depth, x is position)
+  terminalNodes.forEach((terminal, index) => {
     terminal.y = maxDepth;
     terminal.x = currentPosition;
-    currentPosition += spacing;
-  }
+    currentPosition += gaps[index] ?? 0;
+  });
 }
 
 export function arrangeSubtreeHelper(
@@ -364,7 +381,9 @@ export function arrangeSubtreeHelper(
     // segment after the elbow, and so the label, is as long as before. See
     // SHORT_STEP_PX in edge-step.ts.
     { horizontal: 240, vertical: 120 },
-    { siblings: 0.25, parents: 1.5 },
+    // NOTE: nodes with different parents are 1.33 rows apart, from 1.5, for
+    // more even space between groups of branches
+    { siblings: 0.25, parents: 1.33 },
     rightAligned,
   );
 

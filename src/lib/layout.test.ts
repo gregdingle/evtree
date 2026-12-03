@@ -555,7 +555,7 @@ describe("getLayoutedElementsD3 with right-aligned", () => {
     expect(terminal1!.position.x).toBeLessThan(terminal2!.position.x);
   });
 
-  it("should maintain even spacing between all terminals", () => {
+  it("should space terminals one row apart, and more between different parents", () => {
     const nodes: AppNode[] = [
       {
         id: "root",
@@ -624,7 +624,9 @@ describe("getLayoutedElementsD3 with right-aligned", () => {
     const spacing1 = Math.abs(terminal2!.position.y - terminal1!.position.y);
     const spacing2 = Math.abs(terminal3!.position.y - terminal2!.position.y);
 
-    expect(spacing1).toBe(nodeSpacing.vertical);
+    // NOTE: terminal1 is of the root, and terminal2 of the branch, so they
+    // are apart by the separation of different parents, 2 here
+    expect(spacing1).toBe(nodeSpacing.vertical * 2);
     expect(spacing2).toBe(nodeSpacing.vertical);
   });
 
