@@ -19,11 +19,7 @@ import {
 import { useReactFlow } from "@xyflow/react";
 import { isEmpty } from "es-toolkit/compat";
 
-import {
-  AI_UNAVAILABLE_TOOLTIP,
-  useAppCheckStore,
-} from "@/hooks/use-app-check-store";
-import { useChatStore } from "@/hooks/use-chat-store";
+import { AI_UNAVAILABLE_TOOLTIP, useChatStore } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import {
   AIGenerationError,
@@ -73,7 +69,7 @@ export function CreateDialog({
   const [newTreeName, setNewTreeName] = useState("");
   const [newTreeDescription, setNewTreeDescription] = useState("");
   const [selectedTab, setCurrentTab] = useState("create");
-  const isAiDisabled = useAppCheckStore((state) => state.hasFailed);
+  const isAiDisabled = useChatStore((state) => state.hasAppCheckFailed);
   const currentTab =
     isAiDisabled && selectedTab === "ai" ? "create" : selectedTab;
   const [selectedFile, setSelectedFile] = useState<File | null>(null);

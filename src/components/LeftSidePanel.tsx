@@ -12,10 +12,7 @@ import { useReactFlow } from "@xyflow/react";
 import { isEqual, sortBy } from "es-toolkit";
 import { values } from "es-toolkit/compat";
 
-import {
-  AI_UNAVAILABLE_TOOLTIP,
-  useAppCheckStore,
-} from "@/hooks/use-app-check-store";
+import { AI_UNAVAILABLE_TOOLTIP, useChatStore } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import { formatDate } from "@/utils/format";
 
@@ -35,7 +32,7 @@ export function LeftSidePanel() {
   // TODO: a wider panel for the chat, or one that the user can resize, if a
   // reply reads as cramped at this width
   const [selectedTab, setTab] = useState<"trees" | "chat">("trees");
-  const isChatDisabled = useAppCheckStore((state) => state.hasFailed);
+  const isChatDisabled = useChatStore((state) => state.hasAppCheckFailed);
   // NOTE: back to the trees if App Check fails while the chat is open
   const tab = isChatDisabled ? "trees" : selectedTab;
 

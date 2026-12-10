@@ -18,7 +18,7 @@ import { LeftSidePanel } from "@/components/LeftSidePanel";
 import { MainTreeView } from "@/components/MainTreeView";
 import { RightSidePanel } from "@/components/RightSidePanel";
 import { Toolbar } from "@/components/Toolbar";
-import { useAppCheckStore } from "@/hooks/use-app-check-store";
+import { useChatStore } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import { firebaseApp } from "@/lib/firebase";
 import { selectShowHistogram, selectShowIssues } from "@/lib/selectors";
@@ -86,20 +86,20 @@ export default function Builder() {
     // NOTE: onTokenChanged keeps the status current across token refreshes,
     // but Firebase skips its error callback in debug mode, so the getToken
     // result below also sets it.
-    const { setHasFailed } = useAppCheckStore.getState();
+    const { setAppCheckFailed } = useChatStore.getState();
     const unsubscribe = onTokenChanged(
       firebaseAppCheck,
-      () => setHasFailed(false),
-      () => setHasFailed(true),
+      () => setAppCheckFailed(false),
+      () => setAppCheckFailed(true),
     );
     getToken(firebaseAppCheck)
       .then(() => {
-        setHasFailed(false);
+        setAppCheckFailed(false);
         // eslint-disable-next-line no-console
         console.debug("[EVTree] Client validated by Firebase App Check");
       })
       .catch((error: unknown) => {
-        setHasFailed(true);
+        setAppCheckFailed(true);
         // NOTE: The builder is local-first, so it still renders when App
         // Check fails. Firebase enforces App Check server-side, so features
         // that call Firebase (such as AI) keep failing closed.
