@@ -19,7 +19,7 @@ import {
 import { useReactFlow } from "@xyflow/react";
 import { isEmpty } from "es-toolkit/compat";
 
-import { useChatStore } from "@/hooks/use-chat-store";
+import { AI_UNAVAILABLE_TOOLTIP, useChatStore } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import {
   AIGenerationError,
@@ -33,6 +33,8 @@ import {
 import { ARRANGE_FADE_MS } from "@/lib/animate";
 import { firebaseApp } from "@/lib/firebase";
 import { type DecisionTree } from "@/lib/tree";
+
+import { Tooltip } from "./Tooltip";
 
 // TODO: let the AI ask before it generates a tree, when the text does not
 // say which side the tree is for, which court the case is in, or the amount
@@ -66,7 +68,10 @@ export function CreateDialog({
   // TODO: replace all this form state with a local reducer?
   const [newTreeName, setNewTreeName] = useState("");
   const [newTreeDescription, setNewTreeDescription] = useState("");
-  const [currentTab, setCurrentTab] = useState("create");
+  const [selectedTab, setCurrentTab] = useState("create");
+  const isAiDisabled = useChatStore((state) => state.hasAppCheckFailed);
+  const currentTab =
+    isAiDisabled && selectedTab === "ai" ? "create" : selectedTab;
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isExtractingText, setIsExtractingText] = useState<boolean>(false);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
@@ -339,7 +344,11 @@ export function CreateDialog({
                         className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-lg text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 dark:bg-gray-700 dark:text-white dark:outline-gray-600"
                       >
                         {tabs.map((tab) => (
-                          <option key={tab.id} value={tab.id}>
+                          <option
+                            key={tab.id}
+                            value={tab.id}
+                            disabled={tab.id === "ai" && isAiDisabled}
+                          >
                             {tab.name}
                           </option>
                         ))}
@@ -356,31 +365,42 @@ export function CreateDialog({
                           className="-mb-px flex space-x-8"
                         >
                           {tabs.map((tab) => (
-                            <button
+                            <Tooltip
                               key={tab.id}
-                              onClick={() => setCurrentTab(tab.id)}
-                              aria-current={
-                                currentTab === tab.id ? "page" : undefined
+                              text={
+                                tab.id === "ai" && isAiDisabled
+                                  ? AI_UNAVAILABLE_TOOLTIP
+                                  : ""
                               }
-                              className={classNames(
-                                currentTab === tab.id
-                                  ? // TODO: use blue highlight here or standard blue?
-                                    "border-blue-500 text-blue-600 dark:border-blue-400 dark:text-blue-400"
-                                  : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:border-gray-500 dark:hover:text-gray-300",
-                                "group inline-flex items-center border-b-2 px-1 py-4 text-base font-medium",
-                              )}
+                              className="flex"
                             >
-                              <tab.icon
-                                aria-hidden="true"
+                              <button
+                                onClick={() => setCurrentTab(tab.id)}
+                                disabled={tab.id === "ai" && isAiDisabled}
+                                aria-current={
+                                  currentTab === tab.id ? "page" : undefined
+                                }
                                 className={classNames(
+                                  "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent",
                                   currentTab === tab.id
-                                    ? "text-blue-500 dark:text-blue-400"
-                                    : "text-gray-400 group-hover:text-gray-500 dark:group-hover:text-gray-300",
-                                  "mr-2 -ml-0.5 size-5",
+                                    ? // TODO: use blue highlight here or standard blue?
+                                      "border-blue-500 text-blue-600 dark:border-blue-400 dark:text-blue-400"
+                                    : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:border-gray-500 dark:hover:text-gray-300",
+                                  "group inline-flex items-center border-b-2 px-1 py-4 text-base font-medium",
                                 )}
-                              />
-                              <span>{tab.name}</span>
-                            </button>
+                              >
+                                <tab.icon
+                                  aria-hidden="true"
+                                  className={classNames(
+                                    currentTab === tab.id
+                                      ? "text-blue-500 dark:text-blue-400"
+                                      : "text-gray-400 group-hover:text-gray-500 dark:group-hover:text-gray-300",
+                                    "mr-2 -ml-0.5 size-5",
+                                  )}
+                                />
+                                <span>{tab.name}</span>
+                              </button>
+                            </Tooltip>
                           ))}
                         </nav>
                       </div>

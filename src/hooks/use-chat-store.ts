@@ -94,8 +94,20 @@ export const MAX_SOURCE_LENGTH = 500_000;
 
 const emptyChat = (): Chat => ({ messages: [], aliases: {} });
 
+export const AI_UNAVAILABLE_TOOLTIP = `AI is unavailable because \nthis browser could not be \nverified by Firebase App Check`;
+
 export interface ChatStoreState {
   chats: Record<string, Chat>;
+  /**
+   * Whether Firebase App Check failed to validate this browser, kept current
+   * by an onTokenChanged listener on the builder page. Firebase enforces App
+   * Check server-side, so the AI would fail anyway; this disables it up front.
+   *
+   * NOTE: not persisted, see partialize below. The listener resets it on each
+   * load anyway, but persisting it would briefly disable AI before that.
+   */
+  hasAppCheckFailed: boolean;
+  setAppCheckFailed: (hasFailed: boolean) => void;
 
   /** Adds a message to the chat of a tree, and returns its id */
   addMessage: (
@@ -127,6 +139,12 @@ export const useChatStore = createWithEqualityFn<ChatStoreState>()(
   persist(
     immer((set) => ({
       chats: {},
+      hasAppCheckFailed: false,
+
+      setAppCheckFailed: (hasFailed) =>
+        set((state) => {
+          state.hasAppCheckFailed = hasFailed;
+        }),
 
       addMessage: (treeId, message) => {
         const id = nanoid(12);
@@ -201,6 +219,7 @@ export const useChatStore = createWithEqualityFn<ChatStoreState>()(
     })),
     {
       name: "evtree-chat-v1",
+      partialize: (state) => ({ chats: state.chats }),
       storage: createJSONStorage(() => ({
         getItem: (name) => window.localStorage.getItem(name),
         removeItem: (name) => window.localStorage.removeItem(name),

@@ -31,7 +31,7 @@ export function Tooltip({
     <div className={`group relative ${className}`}>
       {children}
       <div
-        className={`absolute ${positionClasses[position]} pointer-events-none z-50 transform rounded bg-gray-900 px-2 py-1 text-sm whitespace-pre text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-gray-100 dark:text-gray-900`}
+        className={`absolute ${positionClasses[position]} pointer-events-none z-50 transform rounded bg-gray-900 px-2 py-1 text-sm font-normal whitespace-pre text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:bg-gray-100 dark:text-gray-900`}
       >
         {text}
       </div>

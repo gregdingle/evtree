@@ -8,6 +8,7 @@ import {
   ReCaptchaV3Provider,
   getToken,
   initializeAppCheck,
+  onTokenChanged,
 } from "firebase/app-check";
 
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
@@ -17,6 +18,7 @@ import { LeftSidePanel } from "@/components/LeftSidePanel";
 import { MainTreeView } from "@/components/MainTreeView";
 import { RightSidePanel } from "@/components/RightSidePanel";
 import { Toolbar } from "@/components/Toolbar";
+import { useChatStore } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import { firebaseApp } from "@/lib/firebase";
 import { selectShowHistogram, selectShowIssues } from "@/lib/selectors";
@@ -81,12 +83,23 @@ export default function Builder() {
         process.env["NEXT_PUBLIC_RECAPTCHA_SITE_KEY"]!,
       ),
     });
+    // NOTE: onTokenChanged keeps the status current across token refreshes,
+    // but Firebase skips its error callback in debug mode, so the getToken
+    // result below also sets it.
+    const { setAppCheckFailed } = useChatStore.getState();
+    const unsubscribe = onTokenChanged(
+      firebaseAppCheck,
+      () => setAppCheckFailed(false),
+      () => setAppCheckFailed(true),
+    );
     getToken(firebaseAppCheck)
       .then(() => {
+        setAppCheckFailed(false);
         // eslint-disable-next-line no-console
         console.debug("[EVTree] Client validated by Firebase App Check");
       })
       .catch((error: unknown) => {
+        setAppCheckFailed(true);
         // NOTE: The builder is local-first, so it still renders when App
         // Check fails. Firebase enforces App Check server-side, so features
         // that call Firebase (such as AI) keep failing closed.
@@ -99,6 +112,7 @@ export default function Builder() {
       .finally(() => {
         setIsValidClient(true);
       });
+    return unsubscribe;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
