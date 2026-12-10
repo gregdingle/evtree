@@ -15,6 +15,8 @@ type AppCheckState = {
   setHasFailed: (hasFailed: boolean) => void;
 };
 
+export const AI_UNAVAILABLE_TOOLTIP = `AI is unavailable because \nthis browser could not be \nverified by Firebase App Check`;
+
 export const useAppCheckStore = create<AppCheckState>()((set) => ({
   hasFailed: false,
   setHasFailed: (hasFailed) => set({ hasFailed }),
