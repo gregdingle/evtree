@@ -25,6 +25,34 @@ import { downloadSharedTree, extractShareHash } from "@/lib/share";
 // NOTE: Module-level so React Strict Mode's double effect run warns only once.
 let hasWarnedAppCheckFailure = false;
 
+// NOTE: App Check reports a server rejection (fetch-status-error) to callers
+// as initial-throttle, then throttled while it backs off, with the HTTP
+// status in customData.
+function describeAppCheckFailure(error: unknown): string {
+  const code =
+    error instanceof Error && "code" in error ? String(error.code) : "";
+  const httpStatus =
+    error instanceof Error && "customData" in error
+      ? (error.customData as { httpStatus?: number } | undefined)?.httpStatus
+      : undefined;
+  switch (code) {
+    case "appCheck/recaptcha-error":
+      return "App Check unavailable: reCAPTCHA could not produce a token (site key, domain, or blocked script)";
+    case "appCheck/fetch-network-error":
+      return "App Check unavailable: could not reach Firebase";
+    case "appCheck/initial-throttle":
+    case "appCheck/throttled":
+    case "appCheck/fetch-status-error":
+      return `App Check rejected by Firebase (HTTP ${httpStatus ?? "error"})${
+        process.env.NODE_ENV === "development"
+          ? "; register the debug token logged above"
+          : ""
+      }`;
+    default:
+      return `App Check failed (${code || String(error)})`;
+  }
+}
+
 export default function Builder() {
   // NOTE: Prevents hydration mismatch on server-side rendering caused by
   // Zustand loading from localStorage. See
@@ -64,12 +92,8 @@ export default function Builder() {
         // that call Firebase (such as AI) keep failing closed.
         if (hasWarnedAppCheckFailure) return;
         hasWarnedAppCheckFailure = true;
-        const reason =
-          error instanceof Error && "code" in error
-            ? String(error.code)
-            : String(error);
         console.warn(
-          `[EVTree] App Check unavailable (${reason}); cloud features disabled`,
+          `[EVTree] ${describeAppCheckFailure(error)}; cloud features disabled`,
         );
       })
       .finally(() => {
