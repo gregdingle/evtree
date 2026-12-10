@@ -17,6 +17,7 @@ import { LeftSidePanel } from "@/components/LeftSidePanel";
 import { MainTreeView } from "@/components/MainTreeView";
 import { RightSidePanel } from "@/components/RightSidePanel";
 import { Toolbar } from "@/components/Toolbar";
+import { useAppCheckStore } from "@/hooks/use-app-check-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import { firebaseApp } from "@/lib/firebase";
 import { selectShowHistogram, selectShowIssues } from "@/lib/selectors";
@@ -90,6 +91,9 @@ export default function Builder() {
         // NOTE: The builder is local-first, so it still renders when App
         // Check fails. Firebase enforces App Check server-side, so features
         // that call Firebase (such as AI) keep failing closed.
+        useAppCheckStore
+          .getState()
+          .setFailure("this browser could not be verified");
         if (hasWarnedAppCheckFailure) return;
         hasWarnedAppCheckFailure = true;
         console.warn(
