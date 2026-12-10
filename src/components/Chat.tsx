@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useReactFlow } from "@xyflow/react";
 import { isEqual } from "es-toolkit";
 import { values } from "es-toolkit/compat";
 
 import { ChatEdit, selectChat, useChatStore } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
-import { getChatModel, getSearchModel } from "@/lib/ai";
+import { generateDecisionTree, getChatModel, getSearchModel } from "@/lib/ai";
 import {
   ChatIntro,
   acceptChatEdit,
@@ -15,6 +16,8 @@ import {
   rejectChatEdit,
   sendChatMessage,
 } from "@/lib/ai-chat";
+import { ARRANGE_FADE_MS } from "@/lib/animate";
+import type { ChatGeneration } from "@/lib/chat-generate";
 import type { ChatSearch } from "@/lib/chat-search";
 import { firebaseApp } from "@/lib/firebase";
 import { selectCurrentTree } from "@/lib/selectors";
@@ -88,7 +91,7 @@ function getSuggestions(
     // - "The amounts are placeholders. Ask me for the amount of the claim,
     //   then set the values.", when the amounts are placeholders
     //   (intro.hasPlaceholderAmounts). The open questions ask for the
-    //   amount now, see step 9 of prompt.md.
+    //   amount now, see step 9 of generate-prompt.md.
     // - "What did you leave out of the tree, and why?", for a generated tree
     //   (isGenerated). The open questions cover some of it.
   ].filter((suggestion) => typeof suggestion === "string");
@@ -97,9 +100,11 @@ function getSuggestions(
 /**
  * The chat with AI about the current tree, see ai-chat.ts.
  *
+ * NOTE: a tree can be generated from here, into an empty tree, from a case
+ * description that the user pastes, see chat-generate.ts.
+ *
  * TODO: let the user ask the AI to clarify before a tree is generated, such
- * as which side the tree is for, the court, and the amount of the claim, and
- * let a tree be generated from here, see CreateDialog.tsx.
+ * as which side the tree is for, the court, and the amount of the claim.
  */
 export function Chat() {
   const treeId = useTreeStore((state) => state.currentTreeId);
@@ -111,6 +116,7 @@ export function Chat() {
     return tree ? getChatIntro(tree) : emptyIntro;
   }, isEqual);
   const selectionName = useTreeStore(selectSelectionName);
+  const { fitView } = useReactFlow();
 
   const [input, setInput] = useState("");
   // The reply that is coming in, which is not in the store until it is whole
@@ -118,6 +124,7 @@ export function Chat() {
     text: string;
     edits: ChatEdit[];
     searches: ChatSearch[];
+    generation?: ChatGeneration;
   } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -162,6 +169,7 @@ export function Chat() {
         text,
         model,
         searchModel,
+        generateTree: generateDecisionTree,
         signal: abortController.signal,
         onText: (text) => setPending((p) => p && { ...p, text }),
         onEdit: (edit) =>
@@ -178,6 +186,17 @@ export function Chat() {
                 ],
               },
           ),
+        onGeneration: (generation) => {
+          setPending((p) => p && { ...p, generation });
+          if (generation.status === "done") {
+            // NOTE: arranged and fitted as the Create dialog does, after the
+            // new nodes are on the canvas and measured, see CreateDialog.tsx
+            setTimeout(() => {
+              useTreeStore.getState().arrange();
+              setTimeout(() => fitView(), ARRANGE_FADE_MS + 100);
+            }, 100);
+          }
+        },
       });
     } finally {
       setPending(null);
@@ -227,23 +246,27 @@ export function Chat() {
         TODO: consider an intro text of some kind here, maybe link to data security policy */}
         {/* NOTE: a generated tree opens its chat with the questions that the AI
         had when it built the tree: what it was unsure of or left out, see step 9
-        of prompt.md. The user answers them by typing. They stay at the top of
+        of generate-prompt.md. The user answers them by typing. They stay at the top of
         the conversation, as its start.
         TODO: the conventional select-text-to-ask: select some text of the
         chat, like an open question, and a button by the selection quotes it
         into the next message, to answer or ask about. */}
-        {chat?.openQuestions && chat.openQuestions.length > 0 && (
-          <div className="mr-2 py-1">
-            <p>Open questions from generating this tree:</p>
-            <ol className="mt-1 list-decimal space-y-1 pl-5">
-              {chat.openQuestions.map((question) => (
-                <li key={question} className="wrap-anywhere select-text">
-                  {question}
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
+        {/* NOTE: not for a tree that was generated in the chat, whose reply
+        shows the open questions, see ChatMessage.tsx */}
+        {chat?.openQuestions &&
+          chat.openQuestions.length > 0 &&
+          !messages.some((message) => message.generation) && (
+            <div className="mr-2 py-1">
+              <p>Open questions from generating this tree:</p>
+              <ol className="mt-1 list-decimal space-y-1 pl-5">
+                {chat.openQuestions.map((question) => (
+                  <li key={question} className="wrap-anywhere select-text">
+                    {question}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
 
         {messages.map((message, index) => (
           <ChatMessage
@@ -258,7 +281,10 @@ export function Chat() {
             onRetry={
               // NOTE: only for the latest reply, and not if it made edits,
               // which sending again could make twice
-              index === messageCount - 1 && !message.edits && !pending
+              index === messageCount - 1 &&
+              !message.edits &&
+              !message.generation &&
+              !pending
                 ? handleRetry
                 : undefined
             }
@@ -267,7 +293,8 @@ export function Chat() {
         {pending &&
           (pending.text ||
           pending.edits.length > 0 ||
-          pending.searches.length > 0 ? (
+          pending.searches.length > 0 ||
+          pending.generation ? (
             <ChatMessage message={{ role: "ai", ...pending }} />
           ) : (
             <p className="text-gray-500">Thinking…</p>
@@ -312,7 +339,13 @@ export function Chat() {
                 send(input);
               }
             }}
-            placeholder="Ask about your tree"
+            placeholder={
+              // NOTE: not while a tree is being generated, when the tree is
+              // still empty
+              intro.nodes === 0 && pending?.generation === undefined
+                ? "Describe your case to generate a tree"
+                : "Ask about your tree"
+            }
             rows={2}
             spellCheck={false}
             className="field-sizing-content max-h-40 min-h-14 min-w-0 flex-1 rounded-md border p-1"

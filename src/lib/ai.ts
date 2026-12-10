@@ -13,11 +13,12 @@ import {
 
 import { ChatModel, buildChatSystemInstruction } from "./ai-chat";
 import { AITree, AITreeSchema, aiTreeJsonSchema } from "./ai-schemas";
+import { chatGenerateDeclaration } from "./chat-generate";
 import chatPromptMarkdown from "./chat-prompt.md";
 import { SearchModel, chatSearchDeclaration } from "./chat-search";
 import { chatToolDeclarations } from "./chat-tools";
 import { firebaseApp } from "./firebase";
-import promptMarkdown from "./prompt.md";
+import promptMarkdown from "./generate-prompt.md";
 import searchPromptMarkdown from "./search-prompt.md";
 
 // NOTE: strip HTML comments, which are notes to developers and not to the AI
@@ -112,7 +113,11 @@ export function getChatModel(
     // where the type of the SDK asks for its own schema format
     [
       {
-        functionDeclarations: [...chatToolDeclarations, chatSearchDeclaration],
+        functionDeclarations: [
+          ...chatToolDeclarations,
+          chatSearchDeclaration,
+          chatGenerateDeclaration,
+        ],
       },
     ] as unknown as Tool[],
   );
@@ -327,10 +332,9 @@ interface GenerateDecisionTreeArgs {
 
 // NOTE: memoize to avoid spamming service
 // QUESTION: maybe throttle would be better?
-// TODO: let the chat with AI generate a tree, and generate one again from
-// the case description that it keeps, see use-chat-store.ts. The cache here
-// is by the text, so it would give back the same tree, and needs a way
-// around for that.
+// TODO: let the chat with AI generate a tree again from the case description
+// that it keeps, see chat-generate.ts. The cache here is by the text, so it
+// would give back the same tree, and needs a way around for that.
 const generateDecisionTreeMemoized = memoize(
   async function ({
     text,

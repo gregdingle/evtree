@@ -802,3 +802,198 @@ describe("accepting and rejecting an edit", () => {
     );
   });
 });
+
+describe("generating a tree in the chat", () => {
+  const caseDescription = `The buyer sued the seller for a roof that leaks. ${"The roof was fixed twice and leaks still. ".repeat(10)}`;
+  const generated = {
+    currency: "USD" as const,
+    summary: "A roof that leaks.",
+    issues: ["Is the seller liable? Yes or no"],
+    nodes,
+    openQuestions: ["Which court?", "How much?", "When?", "Who?"],
+  };
+  const generateTree = jest.fn(async () => generated);
+  const generate = { name: "generate_tree", args: {} };
+
+  const sendGenerate = (
+    rounds: Round[],
+    text = caseDescription,
+    signal?: AbortSignal,
+    generate: typeof generateTree = generateTree,
+  ) => {
+    const { model, requests } = fakeModel(rounds);
+    const generations: { status: string }[] = [];
+    return sendChatMessage({
+      treeId,
+      text,
+      model,
+      generateTree: generate,
+      onGeneration: (generation) => generations.push(generation),
+      signal,
+    }).then(() => ({ requests, generations }));
+  };
+
+  beforeEach(() => {
+    generateTree.mockClear();
+    useChatStore.setState({ chats: {} });
+    treeId = useTreeStore.getState().createTree("Empty", "");
+    useTreeStore.temporal.getState().clear();
+  });
+
+  test("should fill an empty tree, and keep what Create keeps", async () => {
+    const { requests, generations } = await sendGenerate([
+      { calls: [generate] },
+      { text: ["Done."] },
+    ]);
+    expect(generateTree).toHaveBeenCalledWith(
+      caseDescription.trim(),
+      expect.any(Function),
+      undefined,
+    );
+    expect(getRows()).toHaveLength(nodes.length);
+    expect(getTree().currency).toBe("USD");
+    expect(getTree().description).toContain("A roof that leaks.");
+    expect(getChat().source?.text).toBe(caseDescription.trim());
+    expect(getChat().issues).toEqual(generated.issues);
+    // NOTE: at most three, as the Create dialog keeps
+    expect(getChat().openQuestions).toHaveLength(3);
+    expect(generations.map((g) => g.status)).toEqual(["running", "done"]);
+    expect(getReply().generation).toMatchObject({
+      status: "done",
+      nodes: nodes.length,
+    });
+    // NOTE: the turn ends with the tree, without a reply of the AI
+    expect(requests).toHaveLength(1);
+  });
+
+  test("should keep the message as it was typed, and not send it again", async () => {
+    await sendGenerate([{ calls: [generate] }, { text: ["Done."] }]);
+    const message = getChat().messages[0]!;
+    expect(message.isCaseDescription).toBe(true);
+    expect(message.text).toBe(caseDescription);
+    const contents = buildChatContents(
+      getChat().messages,
+      getTree(),
+      getChat().aliases,
+    );
+    expect(getText(contents[0])).not.toContain("leaks still");
+    expect(getText(contents[0])).toContain("Part of the case description");
+  });
+
+  test("should generate from every message of the user, as typed", async () => {
+    const { model } = fakeModel([{ text: ["Which side is the tree for?"] }]);
+    await sendChatMessage({ treeId, text: caseDescription, model });
+    await sendGenerate(
+      [{ calls: [generate] }, { text: ["Done."] }],
+      "Defense.",
+    );
+    // NOTE: with the question of the AI, which an answer needs to be read
+    expect(generateTree).toHaveBeenCalledWith(
+      `${caseDescription.trim()}\n\nBefore the tree was built, the user was asked:\nWhich side is the tree for?\n\nThe user answered:\nDefense.`,
+      expect.any(Function),
+      undefined,
+    );
+    // NOTE: without it, so that a quote is only found in words of the user
+    expect(getChat().source?.text).toBe(
+      `${caseDescription.trim()}\n\nDefense.`,
+    );
+    const users = getChat().messages.filter((m) => m.role === "user");
+    expect(users.map((m) => m.isCaseDescription)).toEqual([true, true]);
+    expect(users[1]!.text).toBe("Defense.");
+  });
+
+  test("should generate from the description of the tree too", async () => {
+    useTreeStore
+      .getState()
+      .updateTreeData({ description: caseDescription.trim() });
+    await sendGenerate(
+      [{ calls: [generate] }, { text: ["Done."] }],
+      "Generate the tree from the description.",
+    );
+    const text = `${caseDescription.trim()}\n\nGenerate the tree from the description.`;
+    expect(generateTree).toHaveBeenCalledWith(
+      text,
+      expect.any(Function),
+      undefined,
+    );
+    expect(getChat().source?.text).toBe(text);
+    // NOTE: the description of the tree stays as the user wrote it
+    expect(getTree().description).toBe(caseDescription.trim());
+  });
+
+  test("should take the fill back with one undo", async () => {
+    await sendGenerate([{ calls: [generate] }, { text: ["Done."] }]);
+    useTreeStore.temporal.getState().undo();
+    expect(getRows()).toHaveLength(0);
+  });
+
+  test("should refuse a tree that has nodes", async () => {
+    await sendGenerate([{ calls: [generate] }]);
+    const { requests } = await sendGenerate([{ calls: [generate] }, {}]);
+    expect(generateTree).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(requests[1]!.at(-1))).toContain(
+      "The tree has nodes already",
+    );
+    expect(getRows()).toHaveLength(nodes.length);
+  });
+
+  test("should refuse a message too short to be a case description", async () => {
+    const { requests } = await sendGenerate(
+      [{ calls: [generate] }, {}],
+      "Make me a tree.",
+    );
+    expect(generateTree).not.toHaveBeenCalled();
+    expect(JSON.stringify(requests[1]!.at(-1))).toContain("too short");
+    expect(getReply().generation?.status).toBe("failed");
+  });
+
+  test("should generate only once in a turn", async () => {
+    const { requests } = await sendGenerate([
+      { calls: [generate, generate] },
+      {},
+    ]);
+    expect(generateTree).toHaveBeenCalledTimes(1);
+    expect(requests).toHaveLength(1);
+  });
+
+  test("should tell the AI when the generation fails, and change nothing", async () => {
+    const failing = jest.fn(async () => {
+      throw new Error("Overloaded");
+    });
+    const { requests } = await sendGenerate(
+      [{ calls: [generate] }, {}],
+      caseDescription,
+      undefined,
+      failing,
+    );
+    expect(JSON.stringify(requests[1]!.at(-1))).toContain(
+      "The generation failed",
+    );
+    expect(getRows()).toHaveLength(0);
+    expect(getChat().source).toBeUndefined();
+    expect(getReply().generation?.status).toBe("failed");
+  });
+
+  test("should change nothing when the user stops it", async () => {
+    const controller = new AbortController();
+    const stopping = jest.fn(async () => {
+      controller.abort();
+      throw new Error("Aborted");
+    });
+    await sendGenerate(
+      [{ calls: [generate] }],
+      caseDescription,
+      controller.signal,
+      stopping,
+    );
+    expect(getRows()).toHaveLength(0);
+    expect(getReply().generation?.status).toBe("stopped");
+    expect(getReply().error).toBeUndefined();
+  });
+
+  test("should say that it cannot without a way to generate", async () => {
+    const { model, requests } = fakeModel([{ calls: [generate] }, {}]);
+    await sendChatMessage({ treeId, text: caseDescription, model });
+    expect(JSON.stringify(requests[1]!.at(-1))).toContain("not available");
+  });
+});

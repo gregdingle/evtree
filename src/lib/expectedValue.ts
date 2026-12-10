@@ -87,7 +87,7 @@ export const PROBABILITY_SUM_TOLERANCE = 1e-6;
  *   of each outcome, so it should be a setting of its own, off by default. A
  *   cost would then be discounted from when its stage starts.
  * - The AI fills in a duration only from dates or a schedule in the
- *   description, and asks for the rest, see openQuestions in prompt.md.
+ *   description, and asks for the rest, see openQuestions in generate-prompt.md.
  *
  * TODO: hourlyRate The hourly rate for legal costs
  * TODO: discountRate The annual discount rate (as a decimal, e.g., 0.05 for 5%)

@@ -65,7 +65,7 @@ function getExpectedSize(aiNode: AINode, children: AIChildren): number {
  *   the lower fees before the higher, and a ruling for the defendant before
  *   one for the plaintiff. The reference trees are not held to this order.
  *
- * The alternative is to ask for the order in step 1 of prompt.md, for example
+ * The alternative is to ask for the order in step 1 of generate-prompt.md, for example
  * "list the outcome that keeps the claim of the plaintiff alive first, and
  * awards from high to low". That states the convention itself, where the size
  * is only a stand-in for it, and it could order branches of the same size. But

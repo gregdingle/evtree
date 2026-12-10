@@ -7,6 +7,7 @@ import { createWithEqualityFn } from "zustand/traditional";
 import { shallow } from "zustand/vanilla/shallow";
 
 import type { AIRowAliases, AISource } from "@/lib/ai-convert";
+import type { ChatGeneration } from "@/lib/chat-generate";
 import type { ChatSearch } from "@/lib/chat-search";
 import type { ChatToolCall, ChatToolTarget } from "@/lib/chat-tools";
 
@@ -59,6 +60,14 @@ export interface ChatMessage {
   edits?: ChatEdit[];
   /** The searches that the AI made for the reply, see chat-search.ts */
   searches?: ChatSearch[];
+  /** The tree that the AI generated for the reply, see chat-generate.ts */
+  generation?: ChatGeneration;
+  /**
+   * For a message of the user that a tree was generated from, which is part
+   * of the case description that is kept as the source of the chat, see
+   * markCaseDescription
+   */
+  isCaseDescription?: boolean;
   /** For a reply that failed, in place of its text */
   error?: string;
   createdAt: string;
@@ -127,6 +136,22 @@ export interface ChatStoreState {
   setSource: (treeId: string, source: AISource | undefined) => boolean;
   setIssues: (treeId: string, issues: string[]) => void;
   setOpenQuestions: (treeId: string, openQuestions: string[]) => void;
+  /**
+   * Marks a message of the user as part of the case description that a tree
+   * was generated from.
+   *
+   * NOTE: the case description is kept as the source of the chat too, and
+   * goes to the AI with every request from there, see
+   * buildChatSystemInstruction. A marked message is not sent to the AI again,
+   * see buildChatContents.
+   *
+   * TODO: the text is then kept twice, in the message and in the source, in
+   * the storage of the browser, which holds about 5 MB, see the TODO at the top.
+   * Show a preview of a long message, its first lines, with a "Show all" link
+   * that shows the rest from the source, and keep only the preview in the
+   * message.
+   */
+  markCaseDescription: (treeId: string, messageId: string) => void;
   /** Removes the latest messages of a tree, from a message on */
   deleteMessagesFrom: (treeId: string, messageId: string) => void;
   /** Removes the conversation of a tree, and keeps its case description */
@@ -159,6 +184,16 @@ export const useChatStore = createWithEqualityFn<ChatStoreState>()(
         });
         return id;
       },
+
+      markCaseDescription: (treeId, messageId) =>
+        set((state) => {
+          const message = state.chats[treeId]?.messages.find(
+            (message) => message.id === messageId,
+          );
+          if (message) {
+            message.isCaseDescription = true;
+          }
+        }),
 
       updateEdit: (treeId, editId, update) =>
         set((state) => {

@@ -8,7 +8,7 @@
 
 <!-- NOTE: a search took from 3 to 28 seconds in those 24 runs, with a median of about 7. -->
 
-<!-- TODO: test changes to this prompt one at a time, over several runs, like changes to prompt.md. -->
+<!-- TODO: test changes to this prompt one at a time, over several runs, like changes to generate-prompt.md. -->
 
 You answer one legal question for a lawyer, by searching the web. You are given the jurisdiction and the question.
 

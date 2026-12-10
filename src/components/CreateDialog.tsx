@@ -31,6 +31,7 @@ import {
   generateDecisionTree,
 } from "@/lib/ai";
 import { ARRANGE_FADE_MS } from "@/lib/animate";
+import { MAX_OPEN_QUESTIONS } from "@/lib/chat-generate";
 import { firebaseApp } from "@/lib/firebase";
 import { type DecisionTree } from "@/lib/tree";
 
@@ -46,9 +47,6 @@ interface CreateDialogProps {
   /** Called after a tree was generated with AI, and the dialog closed */
   onGenerated?: () => void;
 }
-
-/** The most open questions that the chat opens with */
-const MAX_OPEN_QUESTIONS = 3;
 
 /**
  * @see https://tailwindcss.com/plus/ui-blocks/application-ui/overlays/modal-dialogs
@@ -173,7 +171,7 @@ export function CreateDialog({
         fileName: aiSourceFileName ?? undefined,
       });
       setIssues(decisionTree.id, aiTreeStructure.issues);
-      // NOTE: at most three, as the prompt asks, see step 9 of prompt.md
+      // NOTE: at most three, as the prompt asks, see step 9 of generate-prompt.md
       setOpenQuestions(
         decisionTree.id,
         aiTreeStructure.openQuestions.slice(0, MAX_OPEN_QUESTIONS),

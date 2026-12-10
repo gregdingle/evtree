@@ -57,8 +57,8 @@ import { addChildNodeHelper, deleteSubTreeHelper } from "./tree-edits";
  * | replaceVariables                 | Name an unknown amount as a variable for the user to fill |
  * | updateTreeData                   | Correct the currency, rounding or description of a tree   |
  * | balanceEdgeProbability, arrange  | Tidy up after other edits                                 |
- * | createTree, loadTree,            | Generate a tree, or a variant of one, from the chat       |
- * | duplicateTree                    |                                                           |
+ * | createTree, loadTree,            | Generate a new tree, or a variant of one, from the chat,  |
+ * | duplicateTree                    | see the TODOs in chat-generate.ts                         |
  * | deleteTree, reset                | None foreseen. Whether undo should cross trees is an open |
  * |                                  | QUESTION of the tree store, so not before that is settled |
  *
@@ -71,6 +71,10 @@ import { addChildNodeHelper, deleteSubTreeHelper } from "./tree-edits";
  * NOTE: the search of the chat is not one of these tools, because it does
  * not edit a tree, see chat-search.ts. Two of these tools take the source of
  * a search for a reason, see validateSource.
+ *
+ * NOTE: nor is the generation of a tree, which fills an empty tree with
+ * editCurrentTree, and takes too long to wait for the user to accept it like
+ * an edit of these tools, see chat-generate.ts.
  *
  * TODO: a tool that needs no AI to answer: which probabilities move the
  * expected value the most, worked out by the app, so that the AI can say

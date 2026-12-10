@@ -25,6 +25,14 @@ import {
   splitReasonSource,
 } from "./ai-convert";
 import {
+  ChatGeneration,
+  GENERATE_TOOL_NAME,
+  GenerateTree,
+  getCaseDescription,
+  runChatGeneration,
+  startChatGeneration,
+} from "./chat-generate";
+import {
   ChatSearch,
   MAX_SEARCHES,
   SEARCH_TOOL_NAME,
@@ -276,9 +284,14 @@ export function buildChatContents(
           tag("tree", JSON.stringify(rows)) +
           tag("selection", getSelectionText(tree, rows, aliases))
         : "");
+    // NOTE: the case description that a tree was generated from is in the
+    // system instruction, see buildChatSystemInstruction
+    const text = message.isCaseDescription
+      ? "(Part of the case description, which is above.)"
+      : message.text;
     return {
       role: "user",
-      parts: [{ type: "text", text: context + message.text }],
+      parts: [{ type: "text", text: context + text }],
     };
   });
 }
@@ -413,7 +426,7 @@ export interface ChatIntro {
   notFound: number;
   /**
    * Whether the amounts stand in for an amount that the case description
-   * does not give: 1 for the full claim and fractions of it, see prompt.md
+   * does not give: 1 for the full claim and fractions of it, see generate-prompt.md
    */
   hasPlaceholderAmounts: boolean;
 }
@@ -470,8 +483,143 @@ export interface SendChatMessageArgs {
   onEdit?: (edit: ChatEdit) => void;
   /** Called with each search of the reply, when it starts and when it ends */
   onSearch?: (search: ChatSearch) => void;
+  /**
+   * What generates a tree. Without it, the AI is told that it cannot, see
+   * chat-generate.ts.
+   */
+  generateTree?: GenerateTree;
+  /**
+   * Called with the generation of a tree, when it starts, as it goes, and
+   * when it ends
+   */
+  onGeneration?: (generation: ChatGeneration) => void;
   /** Stops the turn. Edits that were made already stay. */
   signal?: AbortSignal;
+}
+
+/** What a turn of the chat has done so far, besides its text and edits */
+interface ChatTurn {
+  searches: ChatSearch[];
+  /** The number of the next source that a search finds */
+  nextSourceNumber: number;
+  /** The tree that was generated in the turn, of which there is one at most */
+  generation?: ChatGeneration;
+}
+
+/**
+ * Returns the number of the next source of a search in a chat.
+ *
+ * NOTE: the sources of a chat are numbered on, so that an id names one
+ * source for the life of the chat
+ */
+function getNextSourceNumber(treeId: string): number {
+  return (
+    1 +
+    Math.max(
+      0,
+      ...(useChatStore.getState().chats[treeId]?.messages ?? [])
+        .flatMap((message) => message.searches ?? [])
+        .flatMap((search) => search.sources)
+        .map((source) => Number(source.id.slice(1))),
+    )
+  );
+}
+
+/** Runs a call of the search by the AI, and returns what to tell the AI */
+async function runSearch(
+  turn: ChatTurn,
+  { searchModel, onSearch, signal }: SendChatMessageArgs,
+  call: FunctionCall,
+): Promise<Record<string, unknown>> {
+  const parsed = parseChatSearchArgs(call.args);
+  if (parsed.error !== undefined) {
+    return { error: parsed.error };
+  }
+  if (!searchModel) {
+    return { error: "The search is not available. Tell the user." };
+  }
+  // NOTE: a search takes seconds and is billed apart from the chat
+  if (turn.searches.length >= MAX_SEARCHES) {
+    return {
+      error: `Only ${MAX_SEARCHES} searches for a message of the user. Answer from what was found, and say what is still open.`,
+    };
+  }
+  const started = startChatSearch(parsed.args);
+  onSearch?.(started);
+  const { search, response } = await runChatSearch(
+    searchModel,
+    started,
+    turn.nextSourceNumber,
+    signal,
+  );
+  turn.nextSourceNumber += search.sources.length;
+  turn.searches.push(search);
+  onSearch?.(search);
+  return response;
+}
+
+/**
+ * Runs a call of the AI to generate a tree, see chat-generate.ts, and returns
+ * what to tell the AI
+ */
+async function runGeneration(
+  turn: ChatTurn,
+  { treeId, generateTree, onGeneration, signal }: SendChatMessageArgs,
+): Promise<Record<string, unknown>> {
+  if (!generateTree) {
+    return { error: "Generating a tree is not available. Tell the user." };
+  }
+  // NOTE: a generation fills an empty tree, so there is never a second
+  if (turn.generation) {
+    return { error: "A tree was generated in this turn already." };
+  }
+  const tree = getCurrentTree(treeId);
+  if (!tree) {
+    return { error: "The tree is not open." };
+  }
+  // NOTE: everything that the user wrote, the description of the tree and
+  // the messages, including the one of this turn, which is in the chat
+  // already, see getCaseDescription
+  const chat = useChatStore.getState().chats[treeId];
+  const description = getCaseDescription(
+    tree.description,
+    chat?.messages ?? [],
+  );
+  const update = (generation: ChatGeneration) => {
+    turn.generation = generation;
+    onGeneration?.(generation);
+  };
+  const started = startChatGeneration();
+  update(started);
+  try {
+    const result = await runChatGeneration(
+      generateTree,
+      {
+        editCurrentTree: useTreeStore.getState().editCurrentTree,
+        keep: (source, issues, openQuestions) => {
+          const store = useChatStore.getState();
+          store.setSource(treeId, source);
+          store.setIssues(treeId, issues);
+          store.setOpenQuestions(treeId, openQuestions);
+          description.messageIds.forEach((id) =>
+            store.markCaseDescription(treeId, id),
+          );
+        },
+      },
+      tree,
+      description,
+      started,
+      update,
+      signal,
+    );
+    update(result.generation);
+    // NOTE: the new nodes get their short ids now, as after an edit
+    getToolContext(treeId);
+    return result.response;
+  } catch (caught) {
+    update({ ...(turn.generation ?? started), status: "stopped" });
+    throw caught;
+  }
 }
 
 /**
@@ -481,16 +629,10 @@ export interface SendChatMessageArgs {
  * Nothing is thrown. A turn that fails or is stopped still adds a reply, with
  * what came of it so far, because edits that were made must be on record.
  */
-export async function sendChatMessage({
-  treeId,
-  text,
-  model,
-  searchModel,
-  onText,
-  onEdit,
-  onSearch,
-  signal,
-}: SendChatMessageArgs): Promise<void> {
+export async function sendChatMessage(
+  args: SendChatMessageArgs,
+): Promise<void> {
+  const { treeId, text, model, onText, onEdit, signal } = args;
   const { addMessage } = useChatStore.getState();
   const context = getToolContext(treeId);
   if (!context) {
@@ -505,47 +647,9 @@ export async function sendChatMessage({
 
   const texts: string[] = [];
   const edits: ChatEdit[] = [];
-  const searches: ChatSearch[] = [];
-  // NOTE: the sources of a chat are numbered on, so that an id names one
-  // source for the life of the chat
-  let nextSourceNumber =
-    1 +
-    Math.max(
-      0,
-      ...useChatStore
-        .getState()
-        .chats[treeId]!.messages.flatMap((message) => message.searches ?? [])
-        .flatMap((search) => search.sources)
-        .map((source) => Number(source.id.slice(1))),
-    );
-  const runSearch = async (
-    call: FunctionCall,
-  ): Promise<Record<string, unknown>> => {
-    const parsed = parseChatSearchArgs(call.args);
-    if (parsed.error !== undefined) {
-      return { error: parsed.error };
-    }
-    if (!searchModel) {
-      return { error: "The search is not available. Tell the user." };
-    }
-    // NOTE: a search takes seconds and is billed apart from the chat
-    if (searches.length >= MAX_SEARCHES) {
-      return {
-        error: `Only ${MAX_SEARCHES} searches for a message of the user. Answer from what was found, and say what is still open.`,
-      };
-    }
-    const started = startChatSearch(parsed.args);
-    onSearch?.(started);
-    const { search, response } = await runChatSearch(
-      searchModel,
-      started,
-      nextSourceNumber,
-      signal,
-    );
-    nextSourceNumber += search.sources.length;
-    searches.push(search);
-    onSearch?.(search);
-    return response;
+  const turn: ChatTurn = {
+    searches: [],
+    nextSourceNumber: getNextSourceNumber(treeId),
   };
   let error: string | undefined;
   try {
@@ -591,9 +695,11 @@ export async function sendChatMessage({
       for (const call of calls) {
         let response: Record<string, unknown>;
         if (call.name === SEARCH_TOOL_NAME) {
-          response = await runSearch(call);
+          response = await runSearch(turn, args, call);
+        } else if (call.name === GENERATE_TOOL_NAME) {
+          response = await runGeneration(turn, args);
         } else {
-          const result = runToolCall(treeId, call, searches);
+          const result = runToolCall(treeId, call, turn.searches);
           response = result.response;
           if (result.edit) {
             edits.push(result.edit);
@@ -604,6 +710,18 @@ export async function sendChatMessage({
           type: "functionResponse",
           functionResponse: { name: call.name, id: call.id, response },
         });
+      }
+      // NOTE: a turn that generated a tree ends with it, without a reply of
+      // the AI. The chat shows the tree, its number of nodes and the open
+      // questions, see ChatMessage.tsx, which is what a reply would repeat.
+      // TODO: design what the AI should say after a generation, if anything,
+      // such as what to do next with the open questions, or what it would
+      // check first in the tree. It has no rows of the tree until the next
+      // message. Before this, it was told to say in two or three sentences
+      // what the tree covers, which came after the open questions and
+      // repeated what was on the screen.
+      if (turn.generation?.status === "done") {
+        break;
       }
       contents.push({ role: "user", parts: responses });
     }
@@ -618,7 +736,8 @@ export async function sendChatMessage({
     role: "ai",
     text: texts.join("\n\n"),
     ...(edits.length > 0 && { edits }),
-    ...(searches.length > 0 && { searches }),
+    ...(turn.searches.length > 0 && { searches: turn.searches }),
+    ...(turn.generation && { generation: turn.generation }),
     ...(error !== undefined && { error }),
   });
 }
