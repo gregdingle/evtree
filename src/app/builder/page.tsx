@@ -50,11 +50,23 @@ export default function Builder() {
         process.env["NEXT_PUBLIC_RECAPTCHA_SITE_KEY"]!,
       ),
     });
-    getToken(firebaseAppCheck).then(() => {
-      // eslint-disable-next-line no-console
-      console.debug("[EVTree] Client validated by Firebase App Check");
-      setIsValidClient(true);
-    });
+    getToken(firebaseAppCheck)
+      .then(() => {
+        // eslint-disable-next-line no-console
+        console.debug("[EVTree] Client validated by Firebase App Check");
+      })
+      .catch((error: unknown) => {
+        // NOTE: The builder is local-first, so it still renders when App
+        // Check fails. Firebase enforces App Check server-side, so features
+        // that call Firebase (such as AI) keep failing closed.
+        console.warn(
+          "[EVTree] Firebase App Check failed; Firebase-backed features may be unavailable",
+          error,
+        );
+      })
+      .finally(() => {
+        setIsValidClient(true);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
