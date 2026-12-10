@@ -22,6 +22,9 @@ import { firebaseApp } from "@/lib/firebase";
 import { selectShowHistogram, selectShowIssues } from "@/lib/selectors";
 import { downloadSharedTree, extractShareHash } from "@/lib/share";
 
+// NOTE: Module-level so React Strict Mode's double effect run warns only once.
+let hasWarnedAppCheckFailure = false;
+
 export default function Builder() {
   // NOTE: Prevents hydration mismatch on server-side rendering caused by
   // Zustand loading from localStorage. See
@@ -59,9 +62,14 @@ export default function Builder() {
         // NOTE: The builder is local-first, so it still renders when App
         // Check fails. Firebase enforces App Check server-side, so features
         // that call Firebase (such as AI) keep failing closed.
+        if (hasWarnedAppCheckFailure) return;
+        hasWarnedAppCheckFailure = true;
+        const reason =
+          error instanceof Error && "code" in error
+            ? String(error.code)
+            : String(error);
         console.warn(
-          "[EVTree] Firebase App Check failed; Firebase-backed features may be unavailable",
-          error,
+          `[EVTree] App Check unavailable (${reason}); cloud features disabled`,
         );
       })
       .finally(() => {
