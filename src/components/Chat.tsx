@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { isEqual } from "es-toolkit";
 import { values } from "es-toolkit/compat";
 
-import { useAppCheckStore } from "@/hooks/use-app-check-store";
 import { ChatEdit, selectChat, useChatStore } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import { getChatModel, getSearchModel } from "@/lib/ai";
@@ -108,7 +107,6 @@ export function Chat() {
     return tree ? getChatIntro(tree) : emptyIntro;
   }, isEqual);
   const selectionName = useTreeStore(selectSelectionName);
-  const appCheckFailure = useAppCheckStore((state) => state.failure);
 
   const [input, setInput] = useState("");
   // The reply that is coming in, which is not in the store until it is whole
@@ -137,7 +135,7 @@ export function Chat() {
 
   const send = async (text: string) => {
     text = text.trim();
-    if (!text || pending || appCheckFailure) {
+    if (!text || pending) {
       return;
     }
     setFailure(null);
@@ -256,10 +254,7 @@ export function Chat() {
             onRetry={
               // NOTE: only for the latest reply, and not if it made edits,
               // which sending again could make twice
-              index === messageCount - 1 &&
-              !message.edits &&
-              !pending &&
-              !appCheckFailure
+              index === messageCount - 1 && !message.edits && !pending
                 ? handleRetry
                 : undefined
             }
@@ -277,7 +272,7 @@ export function Chat() {
         <div ref={endRef} />
       </div>
 
-      {!pending && !input && !appCheckFailure && last?.error === undefined && (
+      {!pending && !input && last?.error === undefined && (
         <div className="mt-2 flex flex-wrap gap-1">
           {suggestions.map((suggestion) => (
             <button
@@ -292,14 +287,6 @@ export function Chat() {
       )}
 
       <div className="mt-2">
-        {appCheckFailure && (
-          <p
-            role="status"
-            className="mb-1 text-sm text-red-700 dark:text-red-400"
-          >
-            The AI is unavailable: {appCheckFailure}.
-          </p>
-        )}
         {selectionName && (
           <div className="mb-1 truncate text-sm text-gray-500">
             About: {selectionName}
@@ -322,10 +309,9 @@ export function Chat() {
               }
             }}
             placeholder="Ask about your tree"
-            disabled={appCheckFailure !== null}
             rows={2}
             spellCheck={false}
-            className="field-sizing-content max-h-40 min-h-14 min-w-0 flex-1 rounded-md border p-1 disabled:cursor-not-allowed disabled:opacity-50"
+            className="field-sizing-content max-h-40 min-h-14 min-w-0 flex-1 rounded-md border p-1"
           />
           {pending ? (
             <button
@@ -337,7 +323,7 @@ export function Chat() {
           ) : (
             <button
               onClick={() => send(input)}
-              disabled={!input.trim() || appCheckFailure !== null}
+              disabled={!input.trim()}
               className="rounded-md bg-blue-500 px-3 py-1 text-base font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-gray-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
             >
               Send

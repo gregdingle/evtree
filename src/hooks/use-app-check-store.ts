@@ -3,19 +3,19 @@
 import { create } from "zustand";
 
 /**
- * Whether Firebase App Check validated this browser, set by the builder page.
+ * Whether Firebase App Check failed to validate this browser, kept current by
+ * an onTokenChanged listener on the builder page.
  *
  * NOTE: Firebase enforces App Check server-side, so when it fails, requests
- * to Firebase (such as AI) are rejected. This lets the UI say so up front
- * instead of failing on use. Not persisted: it is checked on each load.
+ * to Firebase (such as AI) are rejected. This lets the UI disable AI features
+ * up front instead of failing on use. Not persisted: it is checked on each load.
  */
 type AppCheckState = {
-  /** A short reason, or null when App Check passed or has not run */
-  failure: string | null;
-  setFailure: (failure: string | null) => void;
+  hasFailed: boolean;
+  setHasFailed: (hasFailed: boolean) => void;
 };
 
 export const useAppCheckStore = create<AppCheckState>()((set) => ({
-  failure: null,
-  setFailure: (failure) => set({ failure }),
+  hasFailed: false,
+  setHasFailed: (hasFailed) => set({ hasFailed }),
 }));

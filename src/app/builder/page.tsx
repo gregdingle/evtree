@@ -8,6 +8,7 @@ import {
   ReCaptchaV3Provider,
   getToken,
   initializeAppCheck,
+  onTokenChanged,
 } from "firebase/app-check";
 
 import { CollapsiblePanel } from "@/components/CollapsiblePanel";
@@ -82,18 +83,26 @@ export default function Builder() {
         process.env["NEXT_PUBLIC_RECAPTCHA_SITE_KEY"]!,
       ),
     });
+    // NOTE: onTokenChanged keeps the status current across token refreshes,
+    // but Firebase skips its error callback in debug mode, so the getToken
+    // result below also sets it.
+    const { setHasFailed } = useAppCheckStore.getState();
+    const unsubscribe = onTokenChanged(
+      firebaseAppCheck,
+      () => setHasFailed(false),
+      () => setHasFailed(true),
+    );
     getToken(firebaseAppCheck)
       .then(() => {
+        setHasFailed(false);
         // eslint-disable-next-line no-console
         console.debug("[EVTree] Client validated by Firebase App Check");
       })
       .catch((error: unknown) => {
+        setHasFailed(true);
         // NOTE: The builder is local-first, so it still renders when App
         // Check fails. Firebase enforces App Check server-side, so features
         // that call Firebase (such as AI) keep failing closed.
-        useAppCheckStore
-          .getState()
-          .setFailure("this browser could not be verified");
         if (hasWarnedAppCheckFailure) return;
         hasWarnedAppCheckFailure = true;
         console.warn(
@@ -103,6 +112,7 @@ export default function Builder() {
       .finally(() => {
         setIsValidClient(true);
       });
+    return unsubscribe;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

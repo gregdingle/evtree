@@ -19,6 +19,7 @@ import {
 import { useReactFlow } from "@xyflow/react";
 import { isEmpty } from "es-toolkit/compat";
 
+import { useAppCheckStore } from "@/hooks/use-app-check-store";
 import { useChatStore } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import {
@@ -66,7 +67,10 @@ export function CreateDialog({
   // TODO: replace all this form state with a local reducer?
   const [newTreeName, setNewTreeName] = useState("");
   const [newTreeDescription, setNewTreeDescription] = useState("");
-  const [currentTab, setCurrentTab] = useState("create");
+  const [selectedTab, setCurrentTab] = useState("create");
+  const isAiDisabled = useAppCheckStore((state) => state.hasFailed);
+  const currentTab =
+    isAiDisabled && selectedTab === "ai" ? "create" : selectedTab;
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isExtractingText, setIsExtractingText] = useState<boolean>(false);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
@@ -339,7 +343,11 @@ export function CreateDialog({
                         className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-lg text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 dark:bg-gray-700 dark:text-white dark:outline-gray-600"
                       >
                         {tabs.map((tab) => (
-                          <option key={tab.id} value={tab.id}>
+                          <option
+                            key={tab.id}
+                            value={tab.id}
+                            disabled={tab.id === "ai" && isAiDisabled}
+                          >
                             {tab.name}
                           </option>
                         ))}
@@ -359,10 +367,12 @@ export function CreateDialog({
                             <button
                               key={tab.id}
                               onClick={() => setCurrentTab(tab.id)}
+                              disabled={tab.id === "ai" && isAiDisabled}
                               aria-current={
                                 currentTab === tab.id ? "page" : undefined
                               }
                               className={classNames(
+                                "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent",
                                 currentTab === tab.id
                                   ? // TODO: use blue highlight here or standard blue?
                                     "border-blue-500 text-blue-600 dark:border-blue-400 dark:text-blue-400"

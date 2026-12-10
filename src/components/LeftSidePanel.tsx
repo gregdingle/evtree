@@ -12,6 +12,7 @@ import { useReactFlow } from "@xyflow/react";
 import { isEqual, sortBy } from "es-toolkit";
 import { values } from "es-toolkit/compat";
 
+import { useAppCheckStore } from "@/hooks/use-app-check-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import { formatDate } from "@/utils/format";
 
@@ -30,7 +31,10 @@ export function LeftSidePanel() {
   // view, where an edit by the AI shows as it is made.
   // TODO: a wider panel for the chat, or one that the user can resize, if a
   // reply reads as cramped at this width
-  const [tab, setTab] = useState<"trees" | "chat">("trees");
+  const [selectedTab, setTab] = useState<"trees" | "chat">("trees");
+  const isChatDisabled = useAppCheckStore((state) => state.hasFailed);
+  // NOTE: back to the trees if App Check fails while the chat is open
+  const tab = isChatDisabled ? "trees" : selectedTab;
 
   const { fitView } = useReactFlow();
 
@@ -96,8 +100,9 @@ export function LeftSidePanel() {
               key={name}
               role="tab"
               aria-selected={tab === name}
+              disabled={name === "chat" && isChatDisabled}
               onClick={() => setTab(name)}
-              className={`cursor-pointer border-b-2 capitalize ${
+              className={`cursor-pointer border-b-2 capitalize disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:text-gray-300 dark:disabled:text-gray-600 dark:disabled:hover:text-gray-600 ${
                 tab === name
                   ? "border-blue-500"
                   : "border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
