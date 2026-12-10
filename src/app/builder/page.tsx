@@ -22,6 +22,37 @@ import { firebaseApp } from "@/lib/firebase";
 import { selectShowHistogram, selectShowIssues } from "@/lib/selectors";
 import { downloadSharedTree, extractShareHash } from "@/lib/share";
 
+// NOTE: Module-level so React Strict Mode's double effect run warns only once.
+let hasWarnedAppCheckFailure = false;
+
+// NOTE: App Check reports a server rejection (fetch-status-error) to callers
+// as initial-throttle, then throttled while it backs off, with the HTTP
+// status in customData.
+function describeAppCheckFailure(error: unknown): string {
+  const code =
+    error instanceof Error && "code" in error ? String(error.code) : "";
+  const httpStatus =
+    error instanceof Error && "customData" in error
+      ? (error.customData as { httpStatus?: number } | undefined)?.httpStatus
+      : undefined;
+  switch (code) {
+    case "appCheck/recaptcha-error":
+      return "App Check unavailable: reCAPTCHA could not produce a token (site key, domain, or blocked script)";
+    case "appCheck/fetch-network-error":
+      return "App Check unavailable: could not reach Firebase";
+    case "appCheck/initial-throttle":
+    case "appCheck/throttled":
+    case "appCheck/fetch-status-error":
+      return `App Check rejected by Firebase (HTTP ${httpStatus ?? "error"})${
+        process.env.NODE_ENV === "development"
+          ? "; register the debug token logged above"
+          : ""
+      }`;
+    default:
+      return `App Check failed (${code || String(error)})`;
+  }
+}
+
 export default function Builder() {
   // NOTE: Prevents hydration mismatch on server-side rendering caused by
   // Zustand loading from localStorage. See
@@ -50,11 +81,24 @@ export default function Builder() {
         process.env["NEXT_PUBLIC_RECAPTCHA_SITE_KEY"]!,
       ),
     });
-    getToken(firebaseAppCheck).then(() => {
-      // eslint-disable-next-line no-console
-      console.debug("[EVTree] Client validated by Firebase App Check");
-      setIsValidClient(true);
-    });
+    getToken(firebaseAppCheck)
+      .then(() => {
+        // eslint-disable-next-line no-console
+        console.debug("[EVTree] Client validated by Firebase App Check");
+      })
+      .catch((error: unknown) => {
+        // NOTE: The builder is local-first, so it still renders when App
+        // Check fails. Firebase enforces App Check server-side, so features
+        // that call Firebase (such as AI) keep failing closed.
+        if (hasWarnedAppCheckFailure) return;
+        hasWarnedAppCheckFailure = true;
+        console.warn(
+          `[EVTree] ${describeAppCheckFailure(error)}; cloud features disabled`,
+        );
+      })
+      .finally(() => {
+        setIsValidClient(true);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
