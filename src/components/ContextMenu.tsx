@@ -147,60 +147,60 @@ export function ContextMenu({
           <>
             <ContextMenuSubmenu
               title="Add Branch to..."
-              icon={<PlusIcon className="h-4 w-4" />}
+              icon={<PlusIcon className="size-4" />}
               disabled={contextNode?.type === "terminal"}
             >
               <ContextMenuButton onClick={() => handleAddBranch("chance")}>
-                <div className="h-4 w-4 rounded-full border-1 border-current"></div>
+                <div className="size-4 rounded-full border border-current"></div>
                 Chance Node
               </ContextMenuButton>
               <ContextMenuButton onClick={() => handleAddBranch("terminal")}>
-                <PlayIcon className="-ml-0.75 h-5 w-5 rotate-180" />
+                <PlayIcon className="-ml-0.75 size-5 rotate-180" />
                 Terminal Node
               </ContextMenuButton>
               <ContextMenuButton onClick={() => handleAddBranch("decision")}>
-                <div className="mr-0.25 h-3.5 w-3.5 border-1 border-current"></div>
+                <div className="mr-0.25 size-3.5 border border-current"></div>
                 Decision Node
               </ContextMenuButton>
             </ContextMenuSubmenu>
             <ContextMenuSubmenu
               title="Insert Before..."
-              icon={<PlusIcon className="h-4 w-4" />}
+              icon={<PlusIcon className="size-4" />}
             >
               <ContextMenuButton onClick={() => handleInsertNode("chance")}>
-                <div className="h-4 w-4 rounded-full border-1 border-current"></div>
+                <div className="size-4 rounded-full border border-current"></div>
                 Chance Node
               </ContextMenuButton>
               <ContextMenuButton onClick={() => handleInsertNode("decision")}>
-                <div className="mr-0.25 h-3.5 w-3.5 border-1 border-current"></div>
+                <div className="mr-0.25 size-3.5 border border-current"></div>
                 Decision Node
               </ContextMenuButton>
             </ContextMenuSubmenu>
             <ContextMenuSubmenu
               // QUESTION: why does converting to terminal from chance make the node change position slightly then the branch moves
               title="Convert to..."
-              icon={<ArrowPathIcon className="h-4 w-4" />}
+              icon={<ArrowPathIcon className="size-4" />}
               disabled={false}
             >
               <ContextMenuButton
                 onClick={() => handleConvertNode("chance")}
                 disabled={contextNode?.type === "chance"}
               >
-                <div className="h-4 w-4 rounded-full border-1 border-current"></div>
+                <div className="size-4 rounded-full border border-current"></div>
                 Chance Node
               </ContextMenuButton>
               <ContextMenuButton
                 onClick={() => handleConvertNode("terminal")}
                 disabled={hasChildren || contextNode?.type === "terminal"}
               >
-                <PlayIcon className="-ml-0.75 h-5 w-5 rotate-180" />
+                <PlayIcon className="-ml-0.75 size-5 rotate-180" />
                 Terminal Node
               </ContextMenuButton>
               <ContextMenuButton
                 onClick={() => handleConvertNode("decision")}
                 disabled={contextNode?.type === "decision"}
               >
-                <div className="mr-0.25 h-3.5 w-3.5 border-1 border-current"></div>
+                <div className="mr-0.25 size-3.5 border border-current"></div>
                 Decision Node
               </ContextMenuButton>
             </ContextMenuSubmenu>
@@ -210,19 +210,19 @@ export function ContextMenu({
               }
               disabled={contextNode && !!childToParentMap[contextNode.id]}
             >
-              <LinkIcon className="h-4 w-4" />
+              <LinkIcon className="size-4" />
               Connect to Nearest Node
             </ContextMenuButton>
             <hr className="m-2 border-gray-300 dark:border-gray-600" />
             <ContextMenuSubmenu
               title={hasChildren ? "Subtree..." : "Node..."}
-              icon={<CursorArrowRaysIcon className="h-4 w-4" />}
+              icon={<CursorArrowRaysIcon className="size-4" />}
               disabled={false}
             >
               <ContextMenuButton
                 onClick={() => contextNode && selectSubtree(contextNode.id)}
               >
-                <CursorArrowRippleIcon className="h-4 w-4" />
+                <CursorArrowRippleIcon className="size-4" />
                 Select {hasChildren ? "Subtree" : "Node"}
               </ContextMenuButton>
               <ContextMenuButton
@@ -233,7 +233,7 @@ export function ContextMenu({
                   }
                 }}
               >
-                <DocumentDuplicateIcon className="h-4 w-4" />
+                <DocumentDuplicateIcon className="size-4" />
                 Copy {hasChildren ? "Subtree" : "Node"}
               </ContextMenuButton>
               {hasChildren && (
@@ -255,9 +255,9 @@ export function ContextMenu({
                     }
                   >
                     {isCollapsed ? (
-                      <ChevronRightIcon className="h-4 w-4" />
+                      <ChevronRightIcon className="size-4" />
                     ) : (
-                      <ChevronDownIcon className="h-4 w-4" />
+                      <ChevronDownIcon className="size-4" />
                     )}
                     {isCollapsed ? "Expand Subtree" : "Collapse Subtree"}
                   </ContextMenuButton>
@@ -266,7 +266,7 @@ export function ContextMenu({
                       contextNode && arrangeSubtree(contextNode.id)
                     }
                   >
-                    <RectangleGroupIcon className="h-4 w-4" />
+                    <RectangleGroupIcon className="size-4" />
                     Arrange {hasChildren ? "Subtree" : "Node"}
                   </ContextMenuButton>
                 </>
@@ -275,13 +275,13 @@ export function ContextMenu({
                 onClick={() => paste(undefined, contextNode.id)}
                 disabled={!hasClipboardContent}
               >
-                <ClipboardDocumentIcon className="h-4 w-4" />
+                <ClipboardDocumentIcon className="size-4" />
                 Paste onto {hasChildren ? "Subtree" : "Node"}
               </ContextMenuButton>
               <ContextMenuButton
                 onClick={() => contextNode && deleteSubTree(contextNode.id)}
               >
-                <TrashIcon className="h-4 w-4" />
+                <TrashIcon className="size-4" />
                 Delete {hasChildren ? "Subtree" : "Node"}
               </ContextMenuButton>
             </ContextMenuSubmenu>
@@ -290,20 +290,20 @@ export function ContextMenu({
           // TODO: do some kind of grid instead of micro optimizations of margins for alignment
           <>
             <ContextMenuButton onClick={() => handleCreateNode("chance")}>
-              <div className="h-4 w-4 rounded-full border-1 border-current"></div>
+              <div className="size-4 rounded-full border border-current"></div>
               Add Chance Node
             </ContextMenuButton>
             <ContextMenuButton onClick={() => handleCreateNode("terminal")}>
-              <PlayIcon className="-ml-1 h-5 w-5 rotate-180" />
+              <PlayIcon className="-ml-1 size-5 rotate-180" />
               Add Terminal Node
             </ContextMenuButton>
             <ContextMenuButton onClick={() => handleCreateNode("decision")}>
-              <div className="mr-0.5 -ml-0.25 h-3.5 w-3.5 border-1 border-current"></div>
+              <div className="mr-0.5 -ml-0.25 size-3.5 border border-current"></div>
               Add Decision Node
             </ContextMenuButton>
             <hr className="m-2 border-gray-300 dark:border-gray-600" />
             <ContextMenuButton onClick={() => handleCreateNode("note")}>
-              <PencilSquareIcon className="h-4 w-4" />
+              <PencilSquareIcon className="size-4" />
               Add Note
             </ContextMenuButton>
             <hr className="m-2 border-gray-300 dark:border-gray-600" />
@@ -315,7 +315,7 @@ export function ContextMenu({
               }}
               disabled={!hasClipboardContent}
             >
-              <ClipboardDocumentIcon className="h-4 w-4" />
+              <ClipboardDocumentIcon className="size-4" />
               Paste
             </ContextMenuButton>
           </>

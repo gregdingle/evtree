@@ -15,7 +15,7 @@ export default function Home() {
         alt="TreeDecisions logo"
         width={128}
         height={128}
-        className="-ml-2 w-24 sm:w-[128px] dark:invert"
+        className="-ml-2 w-24 sm:w-32 dark:invert"
       />
       <h1 className="mb-4 text-3xl sm:text-5xl">TreeDecisions</h1>
       <hr className="my-4 w-50 bg-neutral-900" />

@@ -18,7 +18,7 @@ export function WarningCircle({
     <span className="tooltip" data-tooltip={tooltip}>
       <ExclamationCircleIcon
         onClick={onClick}
-        className="-mt-1 ml-0.5 inline-block h-4 w-4 fill-red-600"
+        className="-mt-1 ml-0.5 inline-block size-4 fill-red-600"
       />
     </span>
   );

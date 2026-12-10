@@ -75,19 +75,6 @@ async function getImageNaturalSize(
   });
 }
 
-function getWebglMaxTextureSize(): number | null {
-  try {
-    const canvas = window.document.createElement("canvas");
-    const gl =
-      canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-    if (!gl) return null;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (gl as any).getParameter((gl as any).MAX_TEXTURE_SIZE) as number;
-  } catch {
-    return null;
-  }
-}
-
 type HtmlToImageModule = typeof import("html-to-image");
 type ToPng = HtmlToImageModule["toPng"];
 

@@ -132,6 +132,8 @@ interface ScreenshotProps {
   height: number;
 }
 
+// NOTE: used by the TODO to add a screenshot, above
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function Screenshot({ src, alt, width, height }: ScreenshotProps) {
   return (
     <div className="mr-6">

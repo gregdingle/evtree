@@ -126,7 +126,7 @@ export function ToolbarButton({
             >
               {children}
               {hasActionItems && (
-                <ChevronDownIcon className="h-4 w-4 stroke-gray-700 dark:stroke-gray-100" />
+                <ChevronDownIcon className="size-4 stroke-gray-700 dark:stroke-gray-100" />
               )}
             </button>
           </Tooltip>
@@ -138,7 +138,7 @@ export function ToolbarButton({
               aria-expanded={isDropdownOpen}
               aria-haspopup="true"
             >
-              <ChevronDownIcon className="-mx-1 h-4 w-4 stroke-gray-700 dark:stroke-gray-100" />
+              <ChevronDownIcon className="-mx-1 size-4 stroke-gray-700 dark:stroke-gray-100" />
             </button>
           )}
         </div>
@@ -160,12 +160,12 @@ export function ToolbarButton({
                       isActionItem ? label.onClick : undefined,
                     )
                   }
-                  className={`block w-full px-2 py-2 text-left whitespace-nowrap hover:bg-gray-100 dark:hover:bg-gray-700`}
+                  className={`block w-full p-2 text-left whitespace-nowrap hover:bg-gray-100 dark:hover:bg-gray-700`}
                   role="menuitem"
                 >
                   {!isActionItem && (
                     <CheckIcon
-                      className={`inline-block ${dropdownKey === key ? "" : "invisible"} h-5 w-5 stroke-gray-700 align-text-bottom dark:stroke-gray-100`}
+                      className={`inline-block ${dropdownKey === key ? "" : "invisible"} size-5 stroke-gray-700 align-text-bottom dark:stroke-gray-100`}
                     />
                   )}
                   <span className="mx-1 text-gray-700 dark:text-gray-200">

@@ -71,13 +71,6 @@ export function Issues({ className, ...props }: IssuesProps) {
   // NOTE: an incomplete tree is shown too, with "???" for what is missing,
   // like the canvas, so that a tree can be read while it is being built. A
   // missing number makes the expected values above it missing as well.
-  const isComplete = roots.every(
-    (root) =>
-      root.expectedValue !== null &&
-      root.issues.every((issue) =>
-        issue.occurrences.every((occurrence) => occurrence.isComplete),
-      ),
-  );
 
   return (
     <div

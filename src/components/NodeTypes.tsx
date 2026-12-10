@@ -78,7 +78,7 @@ const BaseNode = ({
         // NOTE: offsets above and below a node are in em, not rem, so that
         // they grow with the text, see the Label Size setting in TreeCanvas.tsx.
         // At the small size, 1em is 16px, which is what the rem values were.
-        <div className="absolute -top-[1.625em] left-1/2 -translate-x-1/2 transform text-center whitespace-nowrap">
+        <div className="absolute top-[-1.625em] left-1/2 -translate-x-1/2 transform text-center whitespace-nowrap">
           <InlineEdit
             value={data.costExpr}
             onCommit={(value) => updateNodeData(id, { costExpr: value })}
@@ -100,7 +100,7 @@ const BaseNode = ({
             text-green-600 italic
             dark:text-green-400
             ${hasParent ? "" : "font-semibold"}
-            ${hasParent ? "-bottom-[2em] border" : "-bottom-[2.25em] border-3"}
+            ${hasParent ? "bottom-[-2em] border" : "bottom-[-2.25em] border-3"}
             rounded-md
             px-1
           `}

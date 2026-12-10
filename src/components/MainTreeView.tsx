@@ -104,7 +104,7 @@ export function MainTreeView() {
     // left or right panel overflows, the canvas doesn't also overflow? you can
     // produce this effect by adding more and more variables to a tree.
     // NOTE: see also message on RightSidePanel when more than 800px height
-    <div ref={ref} className="relative h-full w-full">
+    <div ref={ref} className="relative size-full">
       {/* Empty canvas help text - absolutely positioned over canvas */}
       {nodes.length === 0 && !menu && (
         <CanvasCenteredHelpMessage

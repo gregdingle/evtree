@@ -21,6 +21,8 @@ import { selectCurrentTree } from "@/lib/selectors";
 
 import { ChatMessage } from "./ChatMessage";
 
+// NOTE: used by "Clear chat", which is commented out below
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const linkButton =
   "bluelink cursor-pointer font-semibold disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -63,6 +65,8 @@ function getSuggestions(
   intro: ChatIntro,
   hasSelection: boolean,
   hasSource: boolean,
+  // NOTE: used by a suggestion that is in the TODO below
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isGenerated: boolean,
 ): string[] {
   return [

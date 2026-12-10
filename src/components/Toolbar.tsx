@@ -286,7 +286,7 @@ export function Toolbar() {
           tooltip={isMac ? "Cmd+C" : "Ctrl+C"}
           disabled={!isEnabled.copy}
         >
-          <DocumentDuplicateIcon className="h-4 w-4" />
+          <DocumentDuplicateIcon className="size-4" />
           Copy
         </ToolbarButton>
         <ToolbarButton
@@ -294,7 +294,7 @@ export function Toolbar() {
           tooltip={isMac ? "Cmd+V" : "Ctrl+V"}
           disabled={!isEnabled.paste}
         >
-          <ClipboardDocumentIcon className="h-4 w-4" />
+          <ClipboardDocumentIcon className="size-4" />
           Paste
         </ToolbarButton>
         <ToolbarButton
@@ -302,7 +302,7 @@ export function Toolbar() {
           tooltip="Ctrl+Delete"
           disabled={!isEnabled.deleteSelected}
         >
-          <TrashIcon className="h-4 w-4" />
+          <TrashIcon className="size-4" />
           Delete
         </ToolbarButton>
         {/*
@@ -325,7 +325,7 @@ export function Toolbar() {
             rightAligned: "Right-aligned",
           }}
         >
-          <ArrowsPointingOutIcon className="h-4 w-4" />
+          <ArrowsPointingOutIcon className="size-4" />
           Arrange
         </ToolbarButton>
         {/* NOTE: by request, moved undo-redo next to arrange */}
@@ -334,7 +334,7 @@ export function Toolbar() {
           tooltip={isMac ? "Cmd+Z" : "Ctrl+Z"}
           disabled={!isEnabled.undo}
         >
-          <ArrowUturnLeftIcon className="h-4 w-4" />
+          <ArrowUturnLeftIcon className="size-4" />
           Undo
         </ToolbarButton>
         <ToolbarButton
@@ -342,7 +342,7 @@ export function Toolbar() {
           tooltip={isMac ? "Cmd+Shift+Z" : "Ctrl+Y"}
           disabled={!isEnabled.redo}
         >
-          <ArrowUturnRightIcon className="h-4 w-4" />
+          <ArrowUturnRightIcon className="size-4" />
           Redo
         </ToolbarButton>
         <VerticalDivider />
@@ -358,7 +358,7 @@ export function Toolbar() {
             hide: "Hide path values",
           }}
         >
-          <CalculatorIcon className="h-4 w-4" />
+          <CalculatorIcon className="size-4" />
           Calculate
         </ToolbarButton>
         <ToolbarButton
@@ -371,7 +371,7 @@ export function Toolbar() {
           active={isHistogramOpen}
           disabled={!isEnabled.showHistogram}
         >
-          <ChartBarIcon className="h-4 w-4" />
+          <ChartBarIcon className="size-4" />
           Histogram
         </ToolbarButton>
         <ToolbarButton
@@ -384,7 +384,7 @@ export function Toolbar() {
           active={isIssuesOpen}
           disabled={!isEnabled.showIssues}
         >
-          <ListBulletIcon className="h-4 w-4" />
+          <ListBulletIcon className="size-4" />
           Issues
         </ToolbarButton>
         <VerticalDivider />
@@ -396,7 +396,7 @@ export function Toolbar() {
               tooltip={`Upload tree and copy URL for sharing (${isMac ? "Cmd+S" : "Ctrl+S"})`}
               disabled={!isEnabled.shareLink}
             >
-              <LinkIcon className="h-4 w-4" />
+              <LinkIcon className="size-4" />
               {isLinkCopied ? (
                 "Link Copied"
               ) : (
@@ -434,7 +434,7 @@ export function Toolbar() {
             },
           }}
         >
-          <PhotoIcon className="h-4 w-4" />
+          <PhotoIcon className="size-4" />
           Export <span className="hidden 2xl:inline">to File</span>
         </ToolbarButton>
       </div>

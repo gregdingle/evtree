@@ -60,7 +60,7 @@ export const NoteNode = ({ data, selected, id, width }: NodeProps<AppNode>) => {
       // NOTE: see .react-flow__node-note in src/app/globals.css
       // NOTE: text-base so that the Label Size setting, see TreeCanvas.tsx,
       // does not change the size of a note
-      className={`nopan group relative text-base bg-amber-50 dark:bg-neutral-900 ${selected ? "cursor-move" : "cursor-pointer"}`}
+      className={`nopan group relative bg-amber-50 text-base dark:bg-neutral-900 ${selected ? "cursor-move" : "cursor-pointer"}`}
     >
       <div
         // NOTE: border-dashed should match the strokeDasharray of ArrowEdge
@@ -156,13 +156,13 @@ function resizeTextarea(target: HTMLTextAreaElement) {
 
 export function GhostNode({}: NodeProps<AppNode>) {
   return (
-    <div className="nopan h-4 w-4 cursor-move">
+    <div className="nopan size-4 cursor-move">
       &nbsp;
       <Handle
         type="target"
         position={Position.Left}
         isConnectable={false}
-        className="invisible !left-1/2 !translate-x-1/2"
+        className="invisible left-1/2! translate-x-1/2!"
       />
     </div>
   );

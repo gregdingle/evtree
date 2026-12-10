@@ -124,7 +124,7 @@ export function LeftSidePanel() {
           <Tooltip text={`Create a new \ndecision tree`}>
             <button
               onClick={() => setOpenDialog(true)}
-              className="flex-shrink-0 rounded-md bg-blue-500 px-3 py-1 text-base font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-gray-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
+              className="shrink-0 rounded-md bg-blue-500 px-3 py-1 text-base font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-gray-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
             >
               Create
             </button>
@@ -189,7 +189,7 @@ export function LeftSidePanel() {
                         >
                           <ChevronDownIcon
                             // QUESTION: make chevron color same as primary text?
-                            className="h-5 w-5"
+                            className="size-5"
                           />
                         </button>
                       </Tooltip>
@@ -215,7 +215,7 @@ export function LeftSidePanel() {
                                 setShowMoreMenu(null);
                               }}
                             >
-                              <DocumentDuplicateIcon className="h-4 w-4" />
+                              <DocumentDuplicateIcon className="size-4" />
                               Duplicate Tree
                             </ContextMenuButton>
                             <ContextMenuButton
@@ -224,7 +224,7 @@ export function LeftSidePanel() {
                                 setShowMoreMenu(null);
                               }}
                             >
-                              <TrashIcon className="h-4 w-4" />
+                              <TrashIcon className="size-4" />
                               Delete Tree
                             </ContextMenuButton>
                           </div>
@@ -248,7 +248,7 @@ export function LeftSidePanel() {
           position="right"
           className="mt-2 hidden w-fit cursor-pointer md:block"
         >
-          <InformationCircleIcon className="h-6 w-6 text-gray-500" />
+          <InformationCircleIcon className="size-6 text-gray-500" />
         </Tooltip>
         <div
           // TODO: beautify and standard warnings like this one
