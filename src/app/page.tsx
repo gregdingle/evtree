@@ -17,8 +17,8 @@ export default function Home() {
     >
       <h2 className="text-2xl">Welcome to</h2>
       <Image
-        // NOTE: the color logo, as in the browser tab, see layout.tsx. The
-        // builder has the gray one, see Toolbar.tsx and scripts/generate-logo.mjs
+        // NOTE: the color logo, as in the browser tab, see layout.tsx, and
+        // the builder, see Toolbar.tsx. See also scripts/generate-logo.mjs
         src="/logo-color.svg"
         alt="TreeDecisions logo"
         width={128}

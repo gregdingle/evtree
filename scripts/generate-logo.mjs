@@ -3,12 +3,14 @@
  * Draws the TreeDecisions logo: a small decision tree as the app renders it,
  * simplified to a decision node, a chance node and a terminal node.
  *
- * Writes three SVG files:
+ * Writes two SVG files:
  * - public/logo-color.svg: the nodes in the colors of the canvas
- * - public/logo-bw.svg: the nodes as outlines, in the gray of the branches
+ * - public/logo-bw.svg: the nodes as outlines, in the gray of the branches,
+ *   for the mark on exported images, see export.ts
+ * and, with --bw-solid, a third, which is not used for now:
  * - public/logo-bw-solid.svg: the nodes filled, in the gray of the branches
  *
- * Usage: node scripts/generate-logo.mjs
+ * Usage: node scripts/generate-logo.mjs [--bw-solid]
  *
  * NOTE: the shapes and proportions follow NodeTypes.tsx and EdgeTypes.tsx. The
  * rest was chosen by eye, at sizes from 16 to 128 pixels, on the cream of the
@@ -46,6 +48,8 @@
  * Size
  * - The branches get thinner less than the rest when the logo is drawn small,
  *   see BRANCH_WIDTH_EXPONENT. On the canvas, a zoom thins everything alike.
+ * - Drawn small, the branches are straight lines, without the bends of the
+ *   canvas, and the triangle is bigger still, see SMALL_MAX_SIZE.
  */
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -99,6 +103,20 @@ const REFERENCE_SIZE = 128;
 const BRANCH_WIDTH_EXPONENT = 0.5;
 const BRANCH_WIDTH_SIZES = [64, 48, 32, 24, 16];
 
+/**
+ * Drawn at this size or smaller, in pixels, the branches are straight lines
+ * from node to node, because the bends blur into a smudge, and the triangle is
+ * SMALL_TRIANGLE_SCALE bigger, because it looks smaller than the square and
+ * the circle. Both drawings are in the SVG, and a media query shows one.
+ */
+const SMALL_MAX_SIZE = 32;
+
+/**
+ * Grows from the right corners of the triangle, so that the drawing keeps its
+ * bounds and its fit
+ */
+const SMALL_TRIANGLE_SCALE = 1.2;
+
 /** The centers of the nodes, as drawn before fitting */
 const NODES = {
   decision: { x: 16, y: 50 },
@@ -127,21 +145,28 @@ function round(n) {
   return Math.round(n * 1000) / 1000;
 }
 
-function triangleSize() {
+function triangleSize(small = false) {
+  const scale = TRIANGLE_SCALE * (small ? SMALL_TRIANGLE_SCALE : 1);
   return {
-    width: TRIANGLE_WIDTH * TRIANGLE_SCALE,
-    height: TRIANGLE_HEIGHT * TRIANGLE_SCALE,
+    width: TRIANGLE_WIDTH * scale,
+    height: TRIANGLE_HEIGHT * scale,
   };
 }
 
-/** The points of the triangle, pointing left, as in the app */
-function trianglePoints() {
+/**
+ * The points of the triangle, pointing left, as in the app. The small one, see
+ * SMALL_MAX_SIZE, keeps the right side and the lower corner of the other.
+ */
+function trianglePoints(small = false) {
   const { x, y } = NODES.terminal;
-  const { width, height } = triangleSize();
+  const base = triangleSize();
+  const { width, height } = triangleSize(small);
+  const right = x + base.width / 2;
+  const bottom = y + base.height / 2;
   return [
-    [x - width / 2, y],
-    [x + width / 2, y - height / 2],
-    [x + width / 2, y + height / 2],
+    [right - width, bottom - height / 2],
+    [right, bottom - height],
+    [right, bottom],
   ];
 }
 
@@ -169,17 +194,18 @@ function branchPath(x0, y0, x1, y1) {
   ].join("");
 }
 
-function branchesPath() {
-  const { decision, chance, terminal } = NODES;
+/** A straight branch, see SMALL_MAX_SIZE */
+function straightPath(x0, y0, x1, y1) {
+  return `M${round(x0)} ${round(y0)}L${round(x1)} ${round(y1)}`;
+}
+
+function branchesPath(draw, small) {
+  const { decision, chance } = NODES;
   const fromX = decision.x + NODE_SIZE / 2;
+  const [tipX, tipY] = trianglePoints(small)[0];
   return (
-    branchPath(fromX, decision.y, chance.x - NODE_SIZE / 2, chance.y) +
-    branchPath(
-      fromX,
-      decision.y,
-      terminal.x - triangleSize().width / 2,
-      terminal.y,
-    )
+    draw(fromX, decision.y, chance.x - NODE_SIZE / 2, chance.y) +
+    draw(fromX, decision.y, tipX, tipY)
   );
 }
 
@@ -257,7 +283,12 @@ function branchWidthQueries(scale) {
   return BRANCH_WIDTH_SIZES.map(
     (size) =>
       `@media (max-width:${size}px){.branches{stroke-width:${round(branchWidthAt(size, scale))}}}`,
-  ).join("\n");
+  )
+    .concat(
+      `.small{display:none}`,
+      `@media (max-width:${SMALL_MAX_SIZE}px){.large{display:none}.small{display:inline}}`,
+    )
+    .join("\n");
 }
 
 function styles(variant) {
@@ -279,9 +310,10 @@ function styles(variant) {
 function logo(variant) {
   const { scale, x, y } = fit();
   const { decision, chance } = NODES;
-  const points = trianglePoints()
-    .map(([px, py]) => `${round(px)},${round(py)}`)
-    .join(" ");
+  const points = (small) =>
+    trianglePoints(small)
+      .map(([px, py]) => `${round(px)},${round(py)}`)
+      .join(" ");
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BOX} ${BOX}">`,
     `<style>${styles(variant)}`,
@@ -289,17 +321,23 @@ function logo(variant) {
     `.branches{stroke-width:${round(BRANCH_WIDTH / scale)};stroke-linecap:round;stroke-linejoin:round}`,
     `${branchWidthQueries(scale)}</style>`,
     `<g transform="translate(${round(x)} ${round(y)}) scale(${round(scale)})">`,
-    `<path class="branches" d="${branchesPath()}"/>`,
+    `<path class="branches large" d="${branchesPath(branchPath, false)}"/>`,
+    `<path class="branches small" d="${branchesPath(straightPath, true)}"/>`,
     `<rect class="decision" x="${decision.x - NODE_SIZE / 2}" y="${decision.y - NODE_SIZE / 2}" width="${NODE_SIZE}" height="${NODE_SIZE}" rx="${round(NODE_SIZE * 0.08)}"/>`,
     `<circle class="chance" cx="${chance.x}" cy="${chance.y}" r="${NODE_SIZE / 2}"/>`,
-    `<polygon class="terminal" points="${points}"/>`,
+    `<polygon class="terminal large" points="${points(false)}"/>`,
+    `<polygon class="terminal small" points="${points(true)}"/>`,
     `</g>`,
     `</svg>`,
     "",
   ].join("\n");
 }
 
-for (const variant of ["color", "bw", "bw-solid"]) {
+const variants = ["color", "bw"];
+if (process.argv.includes("--bw-solid")) {
+  variants.push("bw-solid");
+}
+for (const variant of variants) {
   const path = join(PUBLIC_DIR, `logo-${variant}.svg`);
   writeFileSync(path, logo(variant));
   process.stdout.write(`Wrote ${path}\n`);

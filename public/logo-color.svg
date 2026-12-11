@@ -6,11 +6,15 @@
 @media (max-width:48px){.branches{stroke-width:5.344}}
 @media (max-width:32px){.branches{stroke-width:6.545}}
 @media (max-width:24px){.branches{stroke-width:7.558}}
-@media (max-width:16px){.branches{stroke-width:9.257}}</style>
+@media (max-width:16px){.branches{stroke-width:9.257}}
+.small{display:none}
+@media (max-width:32px){.large{display:none}.small{display:inline}}</style>
 <g transform="translate(5.083 3.762) scale(0.917)">
-<path class="branches" d="M31 50H35.4Q45.4 50 45.4 40V32Q45.4 22 55.4 22H67M31 50H36.318Q46.318 50 46.318 60V68Q46.318 78 56.318 78H69.294"/>
+<path class="branches large" d="M31 50H35.4Q45.4 50 45.4 40V32Q45.4 22 55.4 22H67M31 50H36.318Q46.318 50 46.318 60V68Q46.318 78 56.318 78H69.294"/>
+<path class="branches small" d="M31 50L67 22M31 50L64.212 74.824"/>
 <rect class="decision" x="1" y="35" width="30" height="30" rx="2.4"/>
 <circle class="chance" cx="82" cy="22" r="15"/>
-<polygon class="terminal" points="69.294,78 94.706,62.118 94.706,93.882"/>
+<polygon class="terminal large" points="69.294,78 94.706,62.118 94.706,93.882"/>
+<polygon class="terminal small" points="64.212,74.824 94.706,55.765 94.706,93.882"/>
 </g>
 </svg>

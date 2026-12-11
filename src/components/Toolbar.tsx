@@ -271,9 +271,9 @@ export function Toolbar() {
           className="flex items-center space-x-2 select-none"
         >
           <Image
-            // NOTE: the solid gray logo, which stays quiet beside the tree and
-            // still shows at this size, see scripts/generate-logo.mjs
-            src="/logo-bw-solid.svg"
+            // NOTE: the color logo, as in the browser tab, see
+            // scripts/generate-logo.mjs
+            src="/logo-color.svg"
             alt="TreeDecisions logo"
             width={24}
             height={24}
