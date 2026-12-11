@@ -27,8 +27,7 @@ export default function DataSecurity() {
           <ul className="my-4 list-disc pl-6">
             <li className="py-2">
               Your data will only be available on the device (computer, tablet,
-              phone) and browser (Chrome, Firefox, Safari, etc.) where you
-              entered it.
+              phone) and browser (Chrome, Safari, etc.) where you entered it.
             </li>
             <li className="py-2">
               You do not need to create an account or provide any personal

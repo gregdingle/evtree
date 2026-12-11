@@ -18,7 +18,6 @@ export default function Home() {
         className="-ml-2 w-24 sm:w-32 dark:invert"
       />
       <h1 className="mb-4 text-3xl sm:text-5xl">TreeDecisions</h1>
-      <hr className="my-4 w-50 bg-neutral-900" />
       <p className="mx-8 mt-4 mb-2 text-center text-lg">
         Build elegant{" "}
         <a
@@ -73,14 +72,17 @@ export default function Home() {
         <a href="https://github.com/gregdingle/evtree/" className="bluelink">
           Source Code
         </a>
-        &nbsp;&middot;&nbsp;
-        <a
-          href="https://open.mitchellhamline.edu/dri_press/9/"
-          className="bluelink"
-        >
-          Book
-        </a>
       </footer>
+      <hr className="my-4 w-50 bg-neutral-900" />
+      {/* NOTE: in place of a link to the book in the footer, see learn/page.tsx */}
+      <p className="mx-8 my-4 text-center text-lg">
+        Learn{" "}
+        <Link className="bluelink" href="/learn">
+          Decision Tree Analysis
+        </Link>
+        <br />
+        and how to use it
+      </p>
     </StaticPage>
   );
 }
