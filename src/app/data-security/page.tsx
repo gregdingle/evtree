@@ -76,7 +76,7 @@ export default function DataSecurity() {
           <a
             target="_blank"
             className="bluelink"
-            href="https://en.wikipedia.org/wiki/Google_Gemini"
+            href="https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention"
           >
             AI service
           </a>{" "}
