@@ -412,3 +412,102 @@ describe("undo history", () => {
     expect(getName()).toBe("Start");
   });
 });
+
+describe("the date of the last update of a tree", () => {
+  const CREATED = "2026-01-01T00:00:00.000Z";
+  const EDITED = "2026-02-02T00:00:00.000Z";
+  const getDate = (treeId: string) =>
+    useTreeStore.getState().trees[treeId]?.updatedAt;
+  const getTreeName = () => useTreeStore.getState().trees["edited"]!.name;
+  const setName = (name: string) =>
+    useTreeStore.getState().updateTreeData({ name });
+
+  beforeEach(() => {
+    const tree = (id: string): DecisionTree => ({
+      id,
+      name: id,
+      createdAt: CREATED,
+      updatedAt: CREATED,
+      nodes: {},
+      edges: {},
+    });
+    // NOTE: the trees are set at the time that they are created, because
+    // setting them is a change to them too
+    jest.useFakeTimers().setSystemTime(new Date(CREATED));
+    useTreeStore.setState({
+      trees: { edited: tree("edited"), other: tree("other") },
+      currentTreeId: "edited",
+    });
+    useTreeStore.temporal.getState().clear();
+    jest.setSystemTime(new Date(EDITED));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test("should be set by an edit, for the edited tree only", () => {
+    setName("Renamed");
+    expect(getDate("edited")).toBe(EDITED);
+    expect(getDate("other")).toBe(CREATED);
+    // And the date is not an undo step of its own
+    expect(useTreeStore.temporal.getState().pastStates).toHaveLength(1);
+  });
+
+  test("should not be set by a selection", () => {
+    useTreeStore.getState().setCurrentTree("other");
+    expect(getDate("edited")).toBe(CREATED);
+    expect(getDate("other")).toBe(CREATED);
+  });
+
+  test("should not be set by deleting or duplicating another tree", () => {
+    useTreeStore.getState().duplicateTree("other", "Copy");
+    expect(getDate("edited")).toBe(CREATED);
+    expect(getDate("other")).toBe(CREATED);
+    useTreeStore.getState().deleteTree("other");
+    expect(getDate("edited")).toBe(CREATED);
+  });
+
+  test("should be set once by edits while the history is held, when it is taken up again", () => {
+    pauseTreeHistory();
+    setName("T");
+    setName("Ty");
+    expect(getDate("edited")).toBe(CREATED);
+    resumeTreeHistory();
+    expect(getDate("edited")).toBe(EDITED);
+    expect(getDate("other")).toBe(CREATED);
+    // And the edits and the date are one undo step
+    expect(useTreeStore.temporal.getState().pastStates).toHaveLength(1);
+  });
+
+  test("should be set by an edit while the history is held, when an undo comes first", () => {
+    pauseTreeHistory();
+    setName("Typed");
+    undoTree();
+    expect(useTreeStore.getState().trees["edited"]!.name).toBe("edited");
+    expect(getDate("edited")).toBe(EDITED);
+    expect(getDate("other")).toBe(CREATED);
+  });
+
+  test("should not be set by a selection in the tree", () => {
+    useTreeStore.getState().selectNode("none");
+    expect(getDate("edited")).toBe(CREATED);
+  });
+
+  test("should be kept by an undo and a redo, for the trees that they do not change", () => {
+    setName("Renamed");
+    const LATER = "2026-03-03T00:00:00.000Z";
+    jest.setSystemTime(new Date(LATER));
+    undoTree();
+    expect(getTreeName()).toBe("edited");
+    expect(getDate("edited")).toBe(LATER);
+    expect(getDate("other")).toBe(CREATED);
+    redoTree();
+    expect(getTreeName()).toBe("Renamed");
+    expect(getDate("edited")).toBe(LATER);
+    expect(getDate("other")).toBe(CREATED);
+    // And the redo is still one step back
+    undoTree();
+    expect(getTreeName()).toBe("edited");
+  });
+});

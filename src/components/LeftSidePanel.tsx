@@ -42,7 +42,10 @@ export function LeftSidePanel() {
   // re-render on every change to the current tree, like dragging a node
   const trees = useTreeStore(
     (state) =>
-      sortBy(values(state.trees), ["updatedAt"])
+      // NOTE: by the date of creation for a tree with no date of its last
+      // update, like one from before undo kept the dates, see
+      // stepTreeHistory in use-tree-store.ts
+      sortBy(values(state.trees), [(tree) => tree.updatedAt ?? tree.createdAt])
         .reverse()
         .map(({ id, name, createdAt, updatedAt }) => ({
           id,

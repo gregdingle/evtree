@@ -152,21 +152,6 @@ const temporalOptions: ZundoOptions<
   // minimize store updates. see partialize already developed to reduce
   // undo.
   equality: isEqual,
-  // Auto-update timestamp whenever state is saved to history
-  onSave: (pastState, currentState) => {
-    // Only update when a change to a tree
-    // NOTE: this does not seem to play nice with node measured even though that
-    // is filtered in selectUndoableState
-
-    withCurrentTree(currentState, (tree) => {
-      const pastTreeState = pastState.trees[tree.id];
-      if (pastTreeState !== tree) {
-        // QUESTION: use dayjs for timestamps?
-        tree.updatedAt = new Date().toISOString();
-        return;
-      }
-    });
-  },
 };
 
 const middlewares = (
@@ -329,6 +314,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             toPairs(treeData).forEach(([key, value]) => {
               if (value !== undefined) {
                 // @ts-expect-error - Dynamic assignment is safe here since keys are from DecisionTreeUpdatableProperties
@@ -363,6 +349,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             tree.variables = (tree.variables ?? [])
               .filter((v) => v.scope !== scope)
               .concat(filteredVariables);
@@ -376,6 +363,19 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            // NOTE: not for a selection or a measurement, which are not edits,
+            // and not for each frame of a drag, only for its end, because the
+            // list of trees in the side panel renders again for a new date
+            if (
+              changes.some(
+                (change) =>
+                  change.type !== "select" &&
+                  change.type !== "dimensions" &&
+                  !(change.type === "position" && change.dragging),
+              )
+            ) {
+              touchTree(tree);
+            }
             // TODO: React Flow 13 passes a NodeChangeset class instead of a
             // NodeChange[] array. Update applyNodeChanges and changes.length.
             const updatedNodesArray = applyNodeChanges(
@@ -393,6 +393,9 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            if (changes.some((change) => change.type !== "select")) {
+              touchTree(tree);
+            }
             // TODO: React Flow 13 passes an EdgeChangeset class instead of an
             // EdgeChange[] array. Update changes.forEach, applyEdgeChanges and
             // changes.length.
@@ -425,6 +428,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             const { source: fromNodeId, target: nodeId } = connection;
             clearSelections(tree);
             const newEdge = createEdge(fromNodeId, nodeId);
@@ -444,6 +448,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             const node = tree.nodes[id];
             if (node) {
               node.data = { ...node.data, ...nodeData };
@@ -460,6 +465,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             const edge = tree.edges[id];
             if (edge) {
               if (
@@ -492,6 +498,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             const node = tree.nodes[id];
             if (node) {
               Object.assign(node, properties);
@@ -508,6 +515,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             const targetEdge = tree.edges[id];
             if (!targetEdge) {
               warnItemNotFound("Edge", id, "balance edge probability");
@@ -648,6 +656,8 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
             }
 
             // Clear selections
+            // NOTE: after the pastes above that do nothing
+            touchTree(tree);
             clearSelections(tree);
 
             if (isAttachingBranches && targetNode) {
@@ -848,6 +858,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             clearSelections(tree);
             const newNode = createNode(position, nodeType);
             tree.nodes[newNode.id] = newNode;
@@ -861,6 +872,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             addChildNodeHelper(tree, position, fromNodeId, nodeType);
           }),
         undefined,
@@ -872,6 +884,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             const node = tree.nodes[nodeId];
             if (!node) {
               warnItemNotFound("Node", nodeId, "insert node");
@@ -931,6 +944,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             clearSelections(tree);
             // Create a ghost node at the drop position
             const ghostNode = createNode(position, "ghost", false);
@@ -965,6 +979,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
         set(
           (state) =>
             withCurrentTree(state, (tree) => {
+              touchTree(tree);
               getRootNodeIds(tree.nodes, tree.edges).forEach((rootId) => {
                 arrangeSubtreeHelper(tree, rootId, rightAligned);
               });
@@ -979,9 +994,10 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       withArrangeAnimation(() =>
         set(
           (state) =>
-            withCurrentTree(state, (tree) =>
-              arrangeSubtreeHelper(tree, nodeId, rightAligned),
-            ),
+            withCurrentTree(state, (tree) => {
+              touchTree(tree);
+              arrangeSubtreeHelper(tree, nodeId, rightAligned);
+            }),
           undefined,
           { type: "arrangeSubtree", nodeId, rightAligned },
         ),
@@ -992,6 +1008,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             const parentToChildMap = getParentToChildNodeMap(tree.edges);
             const nodeToIncomingEdgeMap = getNodeToIncomingEdgeMap(tree.edges);
 
@@ -1023,6 +1040,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             const node = tree.nodes[nodeId];
             if (!node) {
               warnItemNotFound("Node", nodeId, "convert node");
@@ -1084,7 +1102,10 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
     deleteSubTree: (nodeId: string) => {
       set(
         (state) =>
-          withCurrentTree(state, (tree) => deleteSubTreeHelper(tree, nodeId)),
+          withCurrentTree(state, (tree) => {
+            touchTree(tree);
+            deleteSubTreeHelper(tree, nodeId);
+          }),
         undefined,
         { type: "deleteSubtree", nodeId },
       );
@@ -1096,6 +1117,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             // Delete subtrees of all selected nodes to ensure valid tree where
             // all edges are connecting
             values(tree.nodes)
@@ -1128,6 +1150,7 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
       set(
         (state) =>
           withCurrentTree(state, (tree) => {
+            touchTree(tree);
             const selectedNode = tree.nodes[nodeId];
             if (!selectedNode) {
               warnItemNotFound("Node", nodeId, "connect to nearest node");
@@ -1246,7 +1269,15 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
     // the AI is often of several parts, like new probabilities for every
     // branch of a node, and has to be one undo step.
     editCurrentTree: (edit, type) => {
-      set((state) => withCurrentTree(state, edit), undefined, { type });
+      set(
+        (state) =>
+          withCurrentTree(state, (tree) => {
+            touchTree(tree);
+            edit(tree);
+          }),
+        undefined,
+        { type },
+      );
     },
   })),
   // NOTE: shallow, not deep isEqual, as the default for all selectors. Most
@@ -1288,8 +1319,75 @@ function withCurrentTree(
   return state;
 }
 
+type UndoableState = ReturnType<typeof selectUndoableState>;
+
+/**
+ * Sets the date of the last update of a tree to now. Called by each
+ * operation of the store that edits a tree, and not by one that only selects
+ * in it.
+ *
+ * NOTE: an operation that is added and edits a tree has to call this too.
+ *
+ * NOTE: while the undo history is held, the date is not set until it is taken
+ * up again, see heldTreeIds.
+ *
+ * NOTE: there was a handler here that set the date whenever a change was
+ * saved to the undo history, in place of a call in each operation. It never
+ * set a date, because it got a copy of the tree, see selectUndoableState.
+ *
+ * NOTE: the list of trees in the side panel is sorted by these dates, see
+ * LeftSidePanel.tsx.
+ */
+function touchTree(tree: DecisionTree) {
+  if (heldState) {
+    heldTreeIds.add(tree.id);
+    return;
+  }
+  // QUESTION: use dayjs for timestamps?
+  tree.updatedAt = new Date().toISOString();
+}
+
+/**
+ * The trees that were edited while the undo history was held, see
+ * pauseTreeHistory. Their dates are set when it is taken up again.
+ *
+ * NOTE: as with the undo step, so that a drag, which edits the tree on every
+ * frame, or typing in a field, on every key, sets the date once, at its end.
+ * The list of trees in the side panel renders again for every new date.
+ */
+const heldTreeIds = new Set<string>();
+
+/**
+ * Goes back or forward in the undo history, and keeps the dates of the last
+ * update of the trees.
+ *
+ * NOTE: the dates are not part of the undoable state, so that a new date is
+ * not an undo step, see selectUndoableState. Hence an undo or a redo brings
+ * back every tree with no date, and the dates are put back here. The current
+ * tree gets a new date, when it is the same tree after as before, because the
+ * step then changed it.
+ */
+function stepTreeHistory(step: "undo" | "redo") {
+  resumeTreeHistory();
+  const pastState = useTreeStoreBase.getState();
+  useTreeStoreBase.temporal.getState()[step]();
+  useTreeStoreBase.setState(
+    (state) => {
+      for (const tree of Object.values(state.trees)) {
+        tree.updatedAt = pastState.trees[tree.id]?.updatedAt ?? tree.updatedAt;
+      }
+      const tree = state.trees[state.currentTreeId ?? ""];
+      if (tree && state.currentTreeId === pastState.currentTreeId) {
+        touchTree(tree);
+      }
+    },
+    undefined,
+    { type: "keepTreeDates" },
+  );
+}
+
 // The state from before the history was held, see pauseTreeHistory
-let heldState: ReturnType<typeof selectUndoableState> | null = null;
+let heldState: UndoableState | null = null;
 
 /**
  * Holds the undo history, for something that updates the tree many times for
@@ -1336,6 +1434,22 @@ export function resumeTreeHistory(): boolean {
     // @ts-expect-error - typed for the whole state, and gets the undoable part
     temporal._handleSet(pastState, undefined, currentState);
   }
+  if (heldTreeIds.size > 0) {
+    const treeIds = [...heldTreeIds];
+    heldTreeIds.clear();
+    useTreeStoreBase.setState(
+      (state) => {
+        for (const treeId of treeIds) {
+          const tree = state.trees[treeId];
+          if (tree) {
+            touchTree(tree);
+          }
+        }
+      },
+      undefined,
+      { type: "touchHeldTrees" },
+    );
+  }
   return true;
 }
 
@@ -1346,11 +1460,9 @@ export function resumeTreeHistory(): boolean {
  * done meanwhile is the step that is undone, and not the one before it
  */
 export function undoTree() {
-  resumeTreeHistory();
-  useTreeStoreBase.temporal.getState().undo();
+  stepTreeHistory("undo");
 }
 
 export function redoTree() {
-  resumeTreeHistory();
-  useTreeStoreBase.temporal.getState().redo();
+  stepTreeHistory("redo");
 }
