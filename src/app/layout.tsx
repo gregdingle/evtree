@@ -1,7 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Nunito_Sans } from "next/font/google";
 
 // NOTE: ts-ignore not ts-expect-error because TS 7 (VS Code native preview) errors here but TS 5 (build) does not
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -42,13 +42,25 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// NOTE: the font of the landing page and the text pages where there is no
+// Avenir, see --font-brand in globals.css
+const nunitoSans = Nunito_Sans({
+  variable: "--font-nunito-sans",
+  subsets: ["latin"],
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      // NOTE: on the root, and not on the body, so that --font-brand of the
+      // root can refer to it
+      className={nunitoSans.variable}
+    >
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

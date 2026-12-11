@@ -11,7 +11,7 @@ export default function About() {
       nextHref="/quick-start"
     >
       <h1 className="mb-4 text-3xl sm:text-5xl">About</h1>
-      <div className="mx-8">
+      <div className="mx-8 text-lg leading-relaxed font-medium">
         <h2 className="my-4 text-2xl">About Us</h2>
         <p className="my-4">
           <a
@@ -71,7 +71,7 @@ export default function About() {
           and Facebook, among other endeavors.
         </p>
       </div>
-      <div className="mx-8">
+      <div className="mx-8 text-lg leading-relaxed font-medium">
         {/* QUESTION: better heading? About ??? */}
         <h2 className="my-4 text-2xl">About the App</h2>
         <p className="my-4">

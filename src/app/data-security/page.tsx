@@ -6,7 +6,7 @@ export default function DataSecurity() {
   return (
     <StaticPage linkToHome={true} nextLabel="User Guide" nextHref="/user-guide">
       <h1 className="mb-4 text-3xl sm:text-5xl">Data Security</h1>{" "}
-      <div className="mx-8 text-xl">
+      <div className="mx-8 text-lg leading-relaxed font-medium">
         <p className="my-4">
           TreeDecisions is designed with your data privacy and security in mind.
           Unlike most web applications, TreeDecisions does not store any of the

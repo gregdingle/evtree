@@ -7,8 +7,8 @@ export default function QuickStart() {
   return (
     <StaticPage linkToHome={true} nextLabel="User Guide" nextHref="/user-guide">
       <h1 className="mb-4 text-3xl sm:text-5xl">Quick Start</h1>{" "}
-      <div className="mx-8 text-xl">
-        <p className="my-4 text-base">
+      <div className="mx-8 text-lg leading-relaxed font-medium">
+        <p className="my-4">
           Here is the minimum you need to get started with{" "}
           <Link href="/" className="bluelink">
             TreeDecisions

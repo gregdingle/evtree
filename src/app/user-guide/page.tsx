@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { BrandBar } from "@/components/BrandBar";
 import { StaticPage } from "@/components/StaticPage";
 
 export default function UserGuide() {
@@ -10,13 +11,13 @@ export default function UserGuide() {
       nextHref="/builder"
     >
       <h1 className="mb-4 text-3xl sm:text-5xl">User Guide</h1>{" "}
-      <div className="mx-8 flex flex-col items-center text-xl">
+      <div className="mx-8 flex flex-col items-center text-lg leading-relaxed font-medium">
         <p className="my-4">
           We wrote this user guide to help you get the most out of
           TreeDecisions. It covers all the main features and functionality of
           the app, with step-by-step instructions and helpful tips.
         </p>
-        <hr className="my-4 w-50 bg-neutral-900" />
+        <BrandBar />
         <p className="my-4 text-2xl font-semibold">
           {/* TODO: the PDF is out of date. Add a section about the Issues
           page, see Issues.tsx: what an issue is, how the nodes of an issue are
@@ -35,7 +36,7 @@ export default function UserGuide() {
             Download PDF
           </Link>
         </p>
-        <hr className="my-4 w-50 bg-neutral-900" />
+        <BrandBar />
       </div>
     </StaticPage>
   );

@@ -3,11 +3,18 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { BrandBar } from "@/components/BrandBar";
 import { StaticPage } from "@/components/StaticPage";
 
 export default function Home() {
   return (
-    <StaticPage linkToHome={false}>
+    <StaticPage
+      linkToHome={false}
+      // NOTE: semibold on the landing page only, to go with
+      // https://www.riskandrigor.com/. Not on the text pages, which have
+      // longer text.
+      className="font-semibold"
+    >
       <h2 className="text-2xl">Welcome to</h2>
       <Image
         // NOTE: see also logo in Toolbar.tsx
@@ -44,16 +51,16 @@ export default function Home() {
         */}
         , no account needed.
       </p>
-      <hr className="my-4 w-50 bg-neutral-900" />
+      <BrandBar />
       <TocLink href="/builder" className="font-semibold">
         Start Building
       </TocLink>
-      <hr className="my-4 w-50 bg-neutral-900" />
+      <BrandBar />
       <TocLink href="/about">About</TocLink>
       <TocLink href="/quick-start">Quick Start</TocLink>
       <TocLink href="/user-guide">User Guide</TocLink>
       <TocLink href="/data-security">Data Security</TocLink>
-      <hr className="my-4 w-50 bg-neutral-900" />
+      <BrandBar />
       <footer className="my-6">
         <a
           href="mailto:gregdingle@gmail.com,maaron@just-decisions.com?subject=TreeDecisions"
@@ -73,7 +80,7 @@ export default function Home() {
           Source Code
         </a>
       </footer>
-      <hr className="my-4 w-50 bg-neutral-900" />
+      <BrandBar />
       {/* NOTE: in place of a link to the book in the footer, see learn/page.tsx */}
       <p className="mx-8 my-4 text-center text-lg">
         Learn{" "}

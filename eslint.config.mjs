@@ -31,6 +31,7 @@ const eslintConfig = defineConfig([
             // EVTree classes, see globals.css
             "evtree",
             "bluelink",
+            "underlined-links",
             "collapsed",
             "tooltip",
           ],

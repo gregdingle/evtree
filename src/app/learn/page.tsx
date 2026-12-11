@@ -14,7 +14,7 @@ export default function Learn() {
   return (
     <StaticPage linkToHome={true}>
       <h1 className="mb-4 text-center text-3xl sm:text-5xl">Learn</h1>
-      <div className="mx-8">
+      <div className="mx-8 text-lg leading-relaxed font-medium">
         <h2 className="my-4 text-2xl">The Book</h2>
         <p className="my-4">
           <em>Risk and Rigor: A Lawyer&apos;s Guide to Assessing Cases</em> by
