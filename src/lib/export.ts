@@ -334,7 +334,7 @@ export function exportImage(dataUrl: string, filename: string) {
 }
 
 /**
- * Add TreeDecisions watermark with favicon to bottom left of PNG
+ * Add TreeDecisions watermark with logo to bottom left of PNG
  */
 async function addWatermarkToPNG(
   dataUrl: string,
@@ -358,9 +358,10 @@ async function addWatermarkToPNG(
       // Draw the original image
       ctx.drawImage(img, 0, 0);
 
-      // Load favicon
-      const favicon = new Image();
-      favicon.onload = () => {
+      // NOTE: the gray logo, which shows on light and dark backgrounds, see
+      // scripts/generate-logo.mjs
+      const logo = new Image();
+      logo.onload = () => {
         const padding = 10;
         const logoSize = 24;
         const fontSize = 18;
@@ -372,26 +373,17 @@ async function addWatermarkToPNG(
           : "rgba(0, 0, 0, 0.5)";
         // TODO: base this on actual Tailwind CSS colors
 
-        // Draw favicon with transparency and invert in dark mode
-        ctx.globalAlpha = 0.5;
-
-        // Invert the favicon color in dark mode
-        if (isDarkMode) {
-          ctx.filter = "invert(1)";
-        }
-
+        // NOTE: the logo at full opacity, as its gray is already light
         ctx.drawImage(
-          favicon,
+          logo,
           padding,
           imageHeight - padding - logoSize,
           logoSize,
           logoSize,
         );
 
-        // Reset filter
-        ctx.filter = "none";
-
         // Draw text with transparency
+        ctx.globalAlpha = 0.5;
         // TODO: unify with globals.css
         ctx.font = `${fontSize}px Geist, sans-serif`;
         ctx.fillText(
@@ -405,8 +397,8 @@ async function addWatermarkToPNG(
 
         resolve(canvas.toDataURL("image/png"));
       };
-      favicon.onerror = () => reject(new Error("Failed to load favicon"));
-      favicon.src = "/favicon.svg";
+      logo.onerror = () => reject(new Error("Failed to load logo"));
+      logo.src = "/logo-bw.svg";
     };
     img.onerror = () => reject(new Error("Failed to load image"));
     img.src = dataUrl;

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/favicon.svg",
+        url: "/logo-color.svg",
         type: "image/svg+xml",
       },
     ],

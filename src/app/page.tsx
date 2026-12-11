@@ -17,12 +17,13 @@ export default function Home() {
     >
       <h2 className="text-2xl">Welcome to</h2>
       <Image
-        // NOTE: see also logo in Toolbar.tsx
-        src="/favicon.svg"
+        // NOTE: the color logo, as in the browser tab, see layout.tsx. The
+        // builder has the gray one, see Toolbar.tsx and scripts/generate-logo.mjs
+        src="/logo-color.svg"
         alt="TreeDecisions logo"
         width={128}
         height={128}
-        className="-ml-2 w-24 sm:w-32 dark:invert"
+        className="w-24 sm:w-32"
       />
       <h1 className="mb-4 text-3xl sm:text-5xl">TreeDecisions</h1>
       <p className="mx-8 mt-4 mb-2 text-center text-lg">
