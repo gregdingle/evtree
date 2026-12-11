@@ -17,7 +17,7 @@ import { DecisionTree } from "./tree";
  * does, see getStepPx
  */
 export const SHORT_STEP_PX = 40;
-const LONG_STEP_PX = 80;
+const LONG_STEP_PX = 76;
 
 /**
  * How far right of a terminal node its value and path probability reach, at

@@ -88,7 +88,7 @@ describe("getLongStepSourceIds", () => {
 describe("getStepPx", () => {
   test("should make only the long step longer at the large label size", () => {
     expect(getStepPx(false, "small")).toBe(getStepPx(false, "large"));
-    expect(getStepPx(true, "small")).toBe(80);
-    expect(getStepPx(true, "large")).toBe(100);
+    expect(getStepPx(true, "small")).toBe(76);
+    expect(getStepPx(true, "large")).toBe(95);
   });
 });
