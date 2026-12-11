@@ -1,7 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Nunito_Sans } from "next/font/google";
 
 // NOTE: ts-ignore not ts-expect-error because TS 7 (VS Code native preview) errors here but TS 5 (build) does not
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -42,6 +42,15 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// NOTE: Avenir is a licensed font that ships with macOS and iOS but cannot be
+// served from Google Fonts. Nunito Sans is a close, free stand-in for other
+// platforms. Not preloaded because only the builder uses it.
+const nunitoSans = Nunito_Sans({
+  variable: "--font-nunito-sans",
+  subsets: ["latin"],
+  preload: false,
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -50,7 +59,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${nunitoSans.variable} antialiased`}
       >
         {children}
         <Analytics />

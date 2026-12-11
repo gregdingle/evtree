@@ -36,6 +36,17 @@ body {
 }
 
 /*
+  Builder UI font. Set on body via :has() so that dialogs, menus and tooltips
+  portaled outside .evtree get it too.
+  NOTE: see layout.tsx for the Nunito Sans fallback
+*/
+body:has(.evtree) {
+  font-family:
+    "Avenir Next", Avenir, var(--font-nunito-sans), Arial, Helvetica,
+    sans-serif;
+}
+
+/*
   NOTE: Tailwind 4 leaves the plain arrow on a button, where Tailwind 3 gave
   it the hand. The hand is what users of the web expect on a button. In the
   base layer, so that a class like disabled:cursor-not-allowed still wins.
