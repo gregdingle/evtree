@@ -78,7 +78,12 @@ const BaseNode = ({
         // NOTE: offsets above and below a node are in em, not rem, so that
         // they grow with the text, see the Label Size setting in TreeCanvas.tsx.
         // At the small size, 1em is 16px, which is what the rem values were.
-        <div className="absolute top-[-1.625em] left-1/2 -translate-x-1/2 transform text-center whitespace-nowrap">
+        // TODO: consider making the cost text color red like the node itself to
+        // signify negative value as opposed to green of expected value... on
+        // the other hand, the expected value still shows as green when negative,
+        // so maybe it's okay to leave the cost text in the default color for
+        // now, or make both red when negative.
+        <div className=" absolute top-[-1.625em] left-1/2 -translate-x-1/2 transform text-center whitespace-nowrap">
           <InlineEdit
             value={data.costExpr}
             onCommit={(value) => updateNodeData(id, { costExpr: value })}
@@ -89,6 +94,8 @@ const BaseNode = ({
       {children}
       {shouldShowPathEV && (
         <div
+          // TODO: consider making the path EV text color red when negative. See
+          // also TODO above about the cost text.
           className={`
             absolute
             left-1/2
