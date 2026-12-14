@@ -10,6 +10,7 @@ import {
   convertDecisionTreeToAIRows,
   getReasonWithSource,
 } from "./ai-convert";
+import { aiLabelSchema } from "./ai-schemas";
 import type { ChatSearchSource } from "./chat-search";
 import { PROBABILITY_SUM_TOLERANCE } from "./expectedValue";
 import { isCitable } from "./legal-sources";
@@ -403,7 +404,7 @@ export const chatTools = [
     operations: ["updateEdgeData"],
     args: z.object({
       id: idSchema,
-      label: z.string().min(1).max(100).optional(),
+      label: aiLabelSchema.optional(),
       quote: quoteSchema,
       sourceId: sourceIdSchema,
       reason: z.string().min(1).optional(),
@@ -531,7 +532,7 @@ export const chatTools = [
       parentId: idSchema.describe(
         "The id of the row of the node that gets the new branch.",
       ),
-      label: z.string().min(1).max(100),
+      label: aiLabelSchema,
       quote: quoteSchema,
       sourceId: sourceIdSchema,
       reason: z.string().min(1),

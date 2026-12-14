@@ -19,19 +19,31 @@ import { PROBABILITY_SUM_TOLERANCE } from "./expectedValue";
 // so the AI justifies before it estimates. The quote comes before the reason
 // in the same way.
 
+/**
+ * The label of a branch, as the AI writes it, when generating a tree and in
+ * the chat, see chat-tools.ts. Asked for in 32 characters or less, which fits
+ * in two lines in a column of the usual width. No more than 64, two lines at
+ * the widest a label is, so that a label of the AI is never cut off, see
+ * MAX_LABEL_EM in label-size.ts and isClamped in InlineEdit.tsx.
+ */
+export const aiLabelSchema = z
+  .string()
+  .min(1, "Label must be at least 1 character long")
+  .max(64, "Label must be 64 characters or less")
+  .describe(
+    'The outcome, as what was decided, so that it reads without the question, such as "Policy void". Try for 32 characters or less.',
+  );
+
 const AINodeSchema = z.object({
   id: z.string().min(1).describe("Short unique id of the node, such as n1."),
   parentId: z
     .string()
     .nullable()
     .describe("The id of the parent node. Null for the root node only."),
-  label: z
-    .string()
-    .min(1, "Label must be at least 1 character long")
-    .max(100, "Label must be 100 characters or less")
+  label: aiLabelSchema
     .nullable()
     .describe(
-      "User-facing label for the branch from the parent to this node. Null for the root node only.",
+      "User-facing label for the branch from the parent to this node, in 32 characters or less. Null for the root node only.",
     ),
   // NOTE: the quote comes before the reason so that the AI finds its support
   // in the description before it argues. It is checked against the
