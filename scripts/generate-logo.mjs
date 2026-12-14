@@ -36,10 +36,14 @@
  *
  * Colors
  * - The fills are the app's: sky-400, rose-400 and green-400. The outlines
- *   are one step darker than the app's, 600 where the app has 500.
+ *   of the square and the triangle are one step darker than the app's, 600
+ *   where the app has 500. The outline of the circle is the app's rose-500,
+ *   which is also the red of the bars of the landing page, see --brand-red in
+ *   globals.css.
  * - The fills and outlines are the hex values of Tailwind 3. The app uses
  *   Tailwind 4, whose colors are a little brighter. The gray of the branches,
- *   slate-400, is the value of Tailwind 4, as in the app.
+ *   slate-400, and the outline of the circle, rose-500, are the values of
+ *   Tailwind 4, as in the app.
  * - The gray logos, public/logo-bw.svg and public/logo-bw-solid.svg, have no
  *   counterpart in the app: the nodes are in the gray of the branches, as
  *   outlines or filled.
@@ -128,15 +132,18 @@ const NODES = {
  * The colors of the canvas: the branches are slate-400, as in EdgeTypes.tsx.
  * The fills are sky-400, rose-400 and green-400, as in NodeTypes.tsx, with
  * outlines one step darker than the app's, so that the shapes keep their edge
- * when small.
+ * when small. The circle has the outline of the app, rose-500, to match the
+ * red bars of the landing page.
  *
  * NOTE: the hex values of the fills and outlines are those of Tailwind 3,
  * which were chosen by eye. The app's Tailwind 4 colors are a little brighter.
+ * The outline of the circle is rose-500 of Tailwind 4, as an sRGB screen shows
+ * it.
  */
 const COLORS = {
   branch: "#90a1b9",
   decision: { fill: "#38bdf8", stroke: "#0284c7" },
-  chance: { fill: "#fb7185", stroke: "#e11d48" },
+  chance: { fill: "#fb7185", stroke: "#ff2056" },
   terminal: { fill: "#4ade80", stroke: "#16a34a" },
 };
 

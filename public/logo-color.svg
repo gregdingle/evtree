@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-<style>.branches{fill:none;stroke:#90a1b9}.decision{fill:#38bdf8;stroke:#0284c7}.chance{fill:#fb7185;stroke:#e11d48}.terminal{fill:#4ade80;stroke:#16a34a}
+<style>.branches{fill:none;stroke:#90a1b9}.decision{fill:#38bdf8;stroke:#0284c7}.chance{fill:#fb7185;stroke:#ff2056}.terminal{fill:#4ade80;stroke:#16a34a}
 .decision,.chance,.terminal{stroke-width:4.364;stroke-linejoin:round}
 .branches{stroke-width:3.273;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:64px){.branches{stroke-width:4.628}}
