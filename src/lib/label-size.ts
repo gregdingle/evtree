@@ -15,7 +15,9 @@ export const LABEL_FONT_PX: Record<LabelSize, number> = {
 /**
  * The widest a label of an edge is, in em, so that a long label wraps, even
  * on a long edge, see EdgeTypes.tsx, and so that a column is not made wider
- * than this for it when arranging, see widenColumnsForLabels in layout.ts
+ * than this for it when arranging, see widenColumnsForLabels in layout.ts.
+ * Past 3 lines at this width, a label is cut off, see isClamped in
+ * InlineEdit.tsx.
  */
 const MAX_LABEL_EM = 16;
 

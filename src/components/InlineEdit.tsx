@@ -14,6 +14,11 @@ interface InlineEditProps {
   inputStyle?: React.CSSProperties;
   autoFocus?: boolean;
   allowEmpty?: boolean;
+  /**
+   * Cut the displayed text off at 3 lines, with an ellipsis. Not while
+   * editing, which shows all of it.
+   */
+  isClamped?: boolean;
   children?: React.ReactNode;
 }
 
@@ -35,6 +40,7 @@ export function InlineEdit({
   inputStyle,
   autoFocus = true,
   allowEmpty = false,
+  isClamped = false,
   children,
 }: InlineEditProps) {
   // Default classNames based on multiline mode
@@ -57,7 +63,9 @@ export function InlineEdit({
   // about 2px, like the 1px border of the inputs of the side panels. It is
   // scaled with the zoom of the canvas.
   const finalInputClassName = `${inputClassName ?? defaultInputClassName} rounded bg-gray-100 outline outline-blue-600 dark:bg-gray-700 dark:outline-blue-400`;
-  const finalDisplayClassName = displayClassName ?? defaultDisplayClassName;
+  // NOTE: 3 lines, see MAX_LABEL_EM in label-size.ts, which sets the width at
+  // which a label wraps
+  const finalDisplayClassName = `${displayClassName ?? defaultDisplayClassName} ${isClamped ? "line-clamp-3" : ""}`;
   const [isEditing, setIsEditing] = useState(false);
   const [editingValue, setEditingValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -169,13 +177,16 @@ export function InlineEdit({
     );
   }
 
+  const displayed = displayFormatter
+    ? displayFormatter(value)
+    : (value ?? placeholder);
   return (
     <div
       onClick={handleClick}
       className={finalDisplayClassName}
       style={displayStyle}
     >
-      {displayFormatter ? displayFormatter(value) : (value ?? placeholder)}
+      {displayed}
       {children}
     </div>
   );

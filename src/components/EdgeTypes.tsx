@@ -142,6 +142,9 @@ export function CustomEdge({
               displayFormatter={() => label || "???"}
               placeholder="???"
               multiline={true}
+              // NOTE: never more than 3 lines, however long the label, see
+              // widenColumnsForLabels in layout.ts, which makes room for 2
+              isClamped={true}
               inputStyle={{ width: `${labelWidth}px` }}
               displayStyle={{ width: `${labelWidth}px` }}
             />
