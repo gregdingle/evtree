@@ -15,6 +15,7 @@ import { useDarkMode } from "@/hooks/use-dark-mode";
 import { NO_IDS, TreeCanvasContext } from "@/hooks/use-tree-canvas";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import { AppEdge } from "@/lib/edge";
+import { LabelSize } from "@/lib/label-size";
 import { AppNode } from "@/lib/node";
 import { selectCurrentLabelSize } from "@/lib/selectors";
 
@@ -27,6 +28,8 @@ interface TreeCanvasProps extends ReactFlowProps<AppNode, AppEdge> {
   readOnly?: boolean;
   /** The ids of edges to show without a probability */
   withoutProbabilityIds?: ReadonlySet<string>;
+  /** In place of the Label Size setting of the tree, see SubTreeView */
+  labelSize?: LabelSize;
 }
 
 /**
@@ -36,6 +39,7 @@ interface TreeCanvasProps extends ReactFlowProps<AppNode, AppEdge> {
 export function TreeCanvas({
   readOnly = false,
   withoutProbabilityIds = NO_IDS,
+  labelSize: labelSizeProp,
   children,
   ...props
 }: TreeCanvasProps) {
@@ -49,15 +53,22 @@ export function TreeCanvas({
   // NOTE: the long step of an edge grows with the text, see getStepPx in
   // edge-step.ts, and so does the room that Arrange makes for a label, see
   // widenColumnsForLabels in layout.ts
-  const isLargeLabels = useTreeStore(selectCurrentLabelSize) === "large";
+  const treeLabelSize = useTreeStore(selectCurrentLabelSize);
+  const labelSize = labelSizeProp ?? treeLabelSize;
+  const isLargeLabels = labelSize === "large";
 
   // NOTE: Responsive design! Read-only mode for below medium size screens
   const isMediumScreenSizeOrLarger = useBreakpoint("md");
   const isReadOnly = readOnly || !isMediumScreenSizeOrLarger;
 
   const mode = useMemo(
-    () => ({ isReadOnly, isStatic: readOnly, withoutProbabilityIds }),
-    [isReadOnly, readOnly, withoutProbabilityIds],
+    () => ({
+      isReadOnly,
+      isStatic: readOnly,
+      withoutProbabilityIds,
+      labelSize,
+    }),
+    [isReadOnly, readOnly, withoutProbabilityIds, labelSize],
   );
 
   return (

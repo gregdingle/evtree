@@ -61,6 +61,10 @@ export function SubTreeView({ nodeId, className }: SubTreeViewProps) {
         <TreeCanvas
           readOnly
           withoutProbabilityIds={withoutProbabilityIds}
+          // NOTE: always small, whatever the Label Size setting of the tree,
+          // so that the labels fit the fixed distances of the view, see
+          // getSubTreeElements
+          labelSize="small"
           nodes={nodes}
           edges={edges}
           viewport={{ x: -bounds.x, y: -bounds.y, zoom: 1 }}

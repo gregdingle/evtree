@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 
+import { DEFAULT_LABEL_SIZE, LabelSize } from "@/lib/label-size";
 import { selectShowEVs } from "@/lib/selectors";
 
 import { useTreeStore } from "./use-tree-store";
@@ -17,6 +18,11 @@ export interface TreeCanvasMode {
    * into a SubTreeView, whose probability plays no part there
    */
   withoutProbabilityIds: ReadonlySet<string>;
+  /**
+   * The size of the text of nodes and edges: the Label Size setting of the
+   * tree, unless the canvas sets its own, like SubTreeView
+   */
+  labelSize: LabelSize;
 }
 
 export const NO_IDS: ReadonlySet<string> = new Set();
@@ -25,6 +31,7 @@ export const TreeCanvasContext = createContext<TreeCanvasMode>({
   isReadOnly: false,
   isStatic: false,
   withoutProbabilityIds: NO_IDS,
+  labelSize: DEFAULT_LABEL_SIZE,
 });
 
 /**

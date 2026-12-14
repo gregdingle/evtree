@@ -14,7 +14,6 @@ import { getMaxLabelPx } from "@/lib/label-size";
 import { convertProbabilityInputToDecimal } from "@/lib/percentage";
 import {
   selectComputedProbability,
-  selectCurrentLabelSize,
   selectHasDecisionNodeSource,
   selectIsLongStepSource,
   selectPathProbability,
@@ -64,15 +63,17 @@ export function CustomEdge({
 
   // NOTE: Responsive design! No toolbar for below medium size screens, so always showEVs
   const showEVs = useShowEVs();
-  const { withoutProbabilityIds } = useTreeCanvas();
+  const { withoutProbabilityIds, labelSize, isStatic } = useTreeCanvas();
 
   // NOTE: assumes the edge is always left to right
   // NOTE: short, unless the vertical segment would cross the value of a
-  // terminal node, see getLongStepSourceIds
-  const isLongStep = useTreeStore((state) =>
+  // terminal node, see getLongStepSourceIds. Always short in a static view,
+  // like SubTreeView, where the nodes are not where they are in the tree, so
+  // nothing is in the way.
+  const isLongStepInTree = useTreeStore((state) =>
     selectIsLongStepSource(state, source),
   );
-  const labelSize = useTreeStore(selectCurrentLabelSize);
+  const isLongStep = isLongStepInTree && !isStatic;
   const stepPositionPx = getStepPx(isLongStep, labelSize);
   const [edgePath, labelX, labelY, , offsetY] =
     getSmoothStepPathWithAbsoluteStep({

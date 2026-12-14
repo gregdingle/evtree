@@ -1,6 +1,7 @@
 import { values } from "es-toolkit/compat";
 
 import { AppEdge, filterTreeEdges } from "./edge";
+import { LABEL_MARGIN_PX, SHORT_STEP_PX } from "./edge-step";
 import { toComputeNode } from "./expectedValue";
 import { getNodeToIncomingEdgeMap, getRootNodeIds } from "./maps";
 import { AppNode } from "./node";
@@ -297,17 +298,15 @@ const BRANCH_DISTANCE = 250;
 const NODE_SIZE = 34;
 
 /**
- * How far away the parent is put, and how much is shown of the branch from it,
- * so the parent is cut off.
+ * How much is shown of the branch that leads to the node, from the left side
+ * of the box, which is room for its label.
  *
- * NOTE: the two go together. CustomEdge makes the label of a branch two
- * thirds as wide as the branch, and centers it 40 past the middle. For a
- * parent at 200 that is about 34 wide, the label starts no further left than
- * about 105 as measured in the browser, whatever its text, so 118 leaves a
- * margin. Check a label that fills its width before changing either.
+ * NOTE: the parent is put out of the box, so that the label of the branch
+ * starts right at the left side of the box, and so fills the room, see
+ * getParentX. 10 more than at first, taken from the room to the right of an
+ * outcome, see ROUNDED_TERMINAL_LENGTH, which had that much to spare.
  */
-const PARENT_DISTANCE = 200;
-const INCOMING_LENGTH = 118;
+const INCOMING_LENGTH = 128;
 
 /**
  * How much is shown to the right of an outcome, which is room for the value
@@ -317,8 +316,8 @@ const INCOMING_LENGTH = 118;
  * off. React Flow could measure it, if the value were inside of the box of the
  * node in a static view.
  */
-const ROUNDED_TERMINAL_LENGTH = 80;
-const TERMINAL_LENGTH = 110;
+const ROUNDED_TERMINAL_LENGTH = 70;
+const TERMINAL_LENGTH = 100;
 
 /**
  * NOTE: far enough that the label of the branch, which is toward the middle,
@@ -327,6 +326,33 @@ const TERMINAL_LENGTH = 110;
 const OUTGOING_DISTANCE = 1000;
 
 const PADDING = 16;
+
+/**
+ * Returns where to put the parent of the node, so that the label of the branch
+ * from it is in the box. The label is from the vertical segment of the branch,
+ * plus a margin, to the node, less a margin, see CustomEdge, and the vertical
+ * segment is the short step from the parent, which is always so in a
+ * SubTreeView. The branch is straight, as the parent is level with the node,
+ * so the vertical segment is not seen.
+ *
+ * NOTE: the position of a node is the middle of its width, see origin in
+ * node.ts, and a branch starts at the middle of the handle, which is out of
+ * the side of the node by half of its width, see .react-flow__handle in
+ * globals.css
+ */
+function getParentX(parent: AppNode): number {
+  const parentWidth = parent.measured?.width ?? NODE_SIZE;
+  return (
+    -INCOMING_LENGTH -
+    LABEL_MARGIN_PX -
+    SHORT_STEP_PX -
+    HANDLE_HALF_WIDTH -
+    parentWidth / 2
+  );
+}
+
+/** Half of the width of a handle, see .react-flow__handle in globals.css */
+const HANDLE_HALF_WIDTH = 6;
 
 /**
  * Returns the width of every SubTreeView of a tree, which is what the widest
@@ -411,7 +437,7 @@ export function getSubTreeElements(
     tree.edges[getNodeToIncomingEdgeMap(tree.edges)[nodeId]!];
   const parent = incomingEdge && tree.nodes[incomingEdge.source];
   if (incomingEdge && parent) {
-    nodes.push(toOutsideNode(parent, -PARENT_DISTANCE, 0));
+    nodes.push(toOutsideNode(parent, getParentX(parent), 0));
     edges.push(toSubTreeEdge(incomingEdge));
   }
 
