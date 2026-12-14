@@ -40,6 +40,12 @@ export default function UserGuide() {
           </Link>
         </p>
         <BrandBar />
+        <p className="my-4">
+          <Link className="bluelink" href="/learn">
+            Click here
+          </Link>{" "}
+          to learn more about Decision Tree Analysis in general.
+        </p>
       </div>
     </StaticPage>
   );

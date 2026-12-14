@@ -15,12 +15,22 @@ export default function Learn() {
     <StaticPage linkToHome={true}>
       <h1 className="mb-4 text-center text-3xl sm:text-5xl">Learn</h1>
       <div className="mx-8 text-lg leading-relaxed font-medium">
+        <p className="my-4">
+          <a
+            target="_blank"
+            className="bluelink"
+            href="https://en.wikipedia.org/wiki/Decision_tree"
+          >
+            Decision Trees{" "}
+          </a>{" "}
+          are a powerful tool for analyzing and visualizing complex decisions.
+        </p>
         <h2 className="my-4 text-2xl">The Book</h2>
         <p className="my-4">
           <em>Risk and Rigor: A Lawyer&apos;s Guide to Assessing Cases</em> by
           Marjorie Corman Aaron, published by DRI Press, explains how to assess
-          a case with a decision tree, and how to talk about the result with a
-          client.
+          a legal case with a decision tree, and how to talk about the result
+          with a client.
         </p>
         <p className="my-4">
           <a

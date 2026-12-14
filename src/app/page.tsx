@@ -29,13 +29,9 @@ export default function Home() {
       <h1 className="mb-4 text-3xl sm:text-5xl">{APP_NAME}</h1>
       <p className="mx-8 mt-4 mb-2 text-center text-lg">
         Build elegant{" "}
-        <a
-          target="_blank"
-          className="bluelink"
-          href="https://en.wikipedia.org/wiki/Decision_tree"
-        >
+        <Link className="bluelink" href="/learn">
           decision trees
-        </a>{" "}
+        </Link>{" "}
         quickly.
       </p>
       <p className="mx-8 my-2 text-center text-lg">
@@ -81,17 +77,11 @@ export default function Home() {
         <a href="https://github.com/gregdingle/evtree/" className="bluelink">
           Source Code
         </a>
+        &nbsp;&middot;&nbsp;
+        <a href="/learn" className="bluelink">
+          Learn
+        </a>
       </footer>
-      <BrandBar />
-      {/* NOTE: in place of a link to the book in the footer, see learn/page.tsx */}
-      <p className="mx-8 my-4 text-center text-lg">
-        Learn{" "}
-        <Link className="bluelink" href="/learn">
-          Decision Tree Analysis
-        </Link>
-        <br />
-        and how to use it
-      </p>
     </StaticPage>
   );
 }
