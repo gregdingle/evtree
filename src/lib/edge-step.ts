@@ -27,13 +27,16 @@ export const LABEL_MARGIN_PX = 6;
 
 /**
  * How far right of a terminal node its value and path probability reach, at
- * the small label size. "-$43K P=20.0%" reaches 77 pixels when measured, in
- * Hapless Harvest, and 94 at the large size.
+ * the small label size, see getLongStepSourceIds: about 12 pixels to the text,
+ * then the wider of its two lines. Measured in italic at 16 pixels, the
+ * probability "P=12.5%" is 65 to 67 pixels wide, and an amount of 8
+ * characters, like "-$12.35M", 70 in Avenir Next and 72 in Nunito Sans, so 84
+ * in all. A longer amount reaches further, and could be crossed by an edge.
  *
- * TODO: a longer amount, like "-$1.25M P=12.5%", reaches further. Measure the
- * text, if this is not enough.
+ * NOTE: a constant, not from the text, because the value shown is computed,
+ * and this is used where the computed values are not at hand
  */
-const TERMINAL_TEXT_PX = 80;
+const TERMINAL_TEXT_PX = 85;
 
 /**
  * The height of the two lines of text of a terminal node, about its middle, at
