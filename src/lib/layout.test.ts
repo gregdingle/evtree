@@ -825,3 +825,42 @@ describe("widenColumnsForLabels", () => {
     expect(xs(tree)).toEqual({ root: 0, node: 240, end: 240, a: 537, b: 537 });
   });
 });
+
+describe("getLayoutedElementsD3 with the value of a terminal node", () => {
+  const node = (id: string, type: NodeType, y: number): AppNode => ({
+    id,
+    type,
+    position: { x: 0, y },
+    measured: { width: 30, height: 30 },
+    data: {},
+  });
+
+  test("should keep a node of the next column one row from the value of a terminal node", () => {
+    // NOTE: like the terminal node "Low Damages" of "I-S only" and the first
+    // branch of the node "33%" after it, in the Bathtub Blues demo tree
+    const nodes = [
+      node("root", "chance", 0),
+      node("end", "terminal", 0),
+      node("node", "chance", 100),
+      node("a", "terminal", 50),
+      node("b", "terminal", 150),
+    ];
+    const edges = [
+      createEdge("root", "end", false),
+      createEdge("root", "node", false),
+      createEdge("node", "a", false),
+      createEdge("node", "b", false),
+    ];
+    const { nodes: layouted } = getLayoutedElementsD3(
+      "root",
+      nodes,
+      edges,
+      { horizontal: 240, vertical: 120 },
+      { siblings: 0.25, parents: 1.33 },
+    );
+    const y = (id: string) => layouted.find((n) => n.id === id)!.position.y;
+    expect(y("a") - y("end")).toBeGreaterThanOrEqual(120);
+    // the placeholder is not a node of the tree
+    expect(layouted.map((n) => n.id)).toEqual(nodes.map((n) => n.id));
+  });
+});

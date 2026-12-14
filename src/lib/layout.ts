@@ -179,12 +179,24 @@ export const getLayoutedElementsD3 = (
   interface HierarchyNode {
     id: string;
     children?: HierarchyNode[];
+    isPlaceholder?: boolean;
   }
 
   const buildHierarchy = (nodeId: string): HierarchyNode => {
     const children = childrenMap[nodeId];
     if (!children) {
-      return { id: nodeId };
+      // NOTE: a placeholder child, in the next column, for the value of a
+      // terminal node, which reaches into that column. The tree layout keeps
+      // nodes apart only from nodes in the same column, so without it a node
+      // of the next column could be placed against the value. Only in the
+      // layout: it is never a node of the tree. Not with right-aligned, where
+      // there is no column after the terminal nodes.
+      return rightAligned
+        ? { id: nodeId }
+        : {
+            id: nodeId,
+            children: [{ id: `${nodeId}-placeholder`, isPlaceholder: true }],
+          };
     }
 
     // Build child hierarchies first
@@ -214,11 +226,19 @@ export const getLayoutedElementsD3 = (
   const treeLayout = tree<HierarchyNode>()
     .nodeSize([nodeSpacing.vertical, nodeSpacing.horizontal])
     .separation((a, b) => {
+      // NOTE: one row between the value of a terminal node and a node of the
+      // next column, as between sibling terminal nodes
+      if (a.data.isPlaceholder || b.data.isPlaceholder) {
+        return 1;
+      }
       // Increase separation based on subtree sizes to reduce crossings
       if (a.parent === b.parent) {
         // Siblings: use more space for larger subtrees
-        const aSize = a.descendants().length;
-        const bSize = b.descendants().length;
+        // NOTE: not counting placeholders, see buildHierarchy
+        const countNodes = (d: typeof a) =>
+          d.descendants().filter((n) => !n.data.isPlaceholder).length;
+        const aSize = countNodes(a);
+        const bSize = countNodes(b);
         const avgSize = (aSize + bSize) / 2;
         return Math.max(1, Math.sqrt(avgSize) * separate.siblings);
       }
@@ -244,6 +264,9 @@ export const getLayoutedElementsD3 = (
   // Create node position map
   const nodePositions = new Map<string, { x: number; y: number }>();
   root.each((d) => {
+    if (d.data.isPlaceholder) {
+      return;
+    }
     const node = nodes.find((n) => n.id === d.data.id);
     const height = node?.measured?.height ?? DEFAULT_NODE_HEIGHT;
 
