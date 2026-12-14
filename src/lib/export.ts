@@ -384,8 +384,9 @@ async function addWatermarkToPNG(
 
         // Draw text with transparency
         ctx.globalAlpha = 0.5;
-        // TODO: unify with globals.css
-        ctx.font = `${fontSize}px Geist, sans-serif`;
+        // NOTE: the font of the page, see --font-brand in globals.css, so
+        // that the mark is in Avenir Next, or in the fallback without it
+        ctx.font = `${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
         ctx.fillText(
           // QUESTION: when PDF export, put this in true bottom left of PDF somehow, or make optional?
           "Made with TreeDecisions.app",

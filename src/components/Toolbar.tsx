@@ -25,6 +25,7 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { useDarkMode } from "@/hooks/use-dark-mode";
 import { redoTree, undoTree, useTreeStore } from "@/hooks/use-tree-store";
 import { useTreeTemporalStore } from "@/hooks/use-tree-temporal-store";
+import { APP_NAME } from "@/lib/app-name";
 import {
   exportHTMLElementAsPNG,
   exportJson,
@@ -264,21 +265,17 @@ export function Toolbar() {
     // HACK: see also RightSidePanel "Email us" feedback link that depends on
     // height of Toolbar, also 'Empty canvas help text'
     <div className="flex h-full items-center space-x-4 p-4">
-      <Link className="w-80 flex-1" href="/">
-        <div
-          // NOTE: w-80 is the same width as the left side panel, so that the
-          // toolbar actions are aligned
-          className="flex items-center space-x-2 select-none"
-        >
+      <Link className="flex-1" href="/">
+        <div className="flex items-center space-x-2 select-none">
           <Image
             // NOTE: the color logo, as in the browser tab, see
             // scripts/generate-logo.mjs
             src="/logo-color.svg"
-            alt="TreeDecisions logo"
+            alt={`${APP_NAME} logo`}
             width={24}
             height={24}
           />
-          <h2 className="text-lg">TreeDecisions</h2>
+          <h2 className="text-sm">{APP_NAME}</h2>
         </div>
       </Link>
       <div className="mx-8 flex flex-wrap justify-start 2xl:space-x-2">

@@ -29,6 +29,7 @@ export function LeftSidePanel() {
   // because a chat is about the current tree, which the list picks. Here it
   // also leaves the canvas and the properties of the right side panel in
   // view, where an edit by the AI shows as it is made.
+  // TODO: proper hierarchy for the chat and trees tabs... chat is per tree
   // TODO: a wider panel for the chat, or one that the user can resize, if a
   // reply reads as cramped at this width
   const [selectedTab, setTab] = useState<"trees" | "chat">("trees");

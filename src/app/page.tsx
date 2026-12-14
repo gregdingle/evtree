@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { BrandBar } from "@/components/BrandBar";
 import { StaticPage } from "@/components/StaticPage";
+import { APP_NAME } from "@/lib/app-name";
 
 export default function Home() {
   return (
@@ -20,12 +21,12 @@ export default function Home() {
         // NOTE: the color logo, as in the browser tab, see layout.tsx, and
         // the builder, see Toolbar.tsx. See also scripts/generate-logo.mjs
         src="/logo-color.svg"
-        alt="TreeDecisions logo"
+        alt={`${APP_NAME} logo`}
         width={128}
         height={128}
         className="w-24 sm:w-32"
       />
-      <h1 className="mb-4 text-3xl sm:text-5xl">TreeDecisions</h1>
+      <h1 className="mb-4 text-3xl sm:text-5xl">{APP_NAME}</h1>
       <p className="mx-8 mt-4 mb-2 text-center text-lg">
         Build elegant{" "}
         <a

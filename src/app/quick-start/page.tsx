@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { StaticPage } from "@/components/StaticPage";
+import { APP_NAME } from "@/lib/app-name";
 
 export default function QuickStart() {
   return (
@@ -11,7 +12,7 @@ export default function QuickStart() {
         <p className="my-4">
           Here is the minimum you need to get started with{" "}
           <Link href="/" className="bluelink">
-            TreeDecisions
+            {APP_NAME}
           </Link>
           . It&apos;s designed for those who already familiar with the logic and
           conventions of{" "}
@@ -115,7 +116,7 @@ export default function QuickStart() {
           </li>
         </ol>
         <p className="my-4">
-          Congrats! You just built your first decision tree in TreeDecisions.
+          Congrats! You just built your first decision tree in {APP_NAME}.
         </p>
       </div>
     </StaticPage>

@@ -31,7 +31,6 @@ export function StaticPage({
     border
     bg-amber-50
     py-8
-    font-brand
     sm:w-lg
     md:my-16
     md:w-xl

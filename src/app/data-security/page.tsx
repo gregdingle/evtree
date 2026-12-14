@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 import { StaticPage } from "@/components/StaticPage";
+import { APP_NAME } from "@/lib/app-name";
 
 export default function DataSecurity() {
   return (
@@ -8,8 +9,8 @@ export default function DataSecurity() {
       <h1 className="mb-4 text-3xl sm:text-5xl">Data Security</h1>{" "}
       <div className="mx-8 text-lg leading-relaxed font-medium">
         <p className="my-4">
-          TreeDecisions is designed with your data privacy and security in mind.
-          Unlike most web applications, TreeDecisions does not store any of the
+          {APP_NAME} is designed with your data privacy and security in mind.
+          Unlike most web applications, {APP_NAME} does not store any of the
           data you enter on our servers––with two partial exceptions, both
           explained below. Instead, all data is stored locally on your device
           using your browser&apos;s{" "}
@@ -31,7 +32,7 @@ export default function DataSecurity() {
             </li>
             <li className="py-2">
               You do not need to create an account or provide any personal
-              information to use TreeDecisions.
+              information to use {APP_NAME}.
             </li>
             <li className="py-2">
               If you clear your browser data, or you have configured your

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { StaticPage } from "@/components/StaticPage";
+import { APP_NAME } from "@/lib/app-name";
 
 export default function About() {
   return (
@@ -77,7 +78,7 @@ export default function About() {
         <p className="my-4">
           We created{" "}
           <Link href="/" className="bluelink">
-            TreeDecisions
+            {APP_NAME}
           </Link>{" "}
           to provide a simple and easy software for professionals seeking to
           make{" "}
