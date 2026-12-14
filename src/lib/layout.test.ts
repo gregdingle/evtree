@@ -1,6 +1,9 @@
+import bathtubTree from "@/data/demo-bathtub-tree.json";
+
 import { AppEdge, createEdge } from "./edge";
 import {
   MINIMUM_DISTANCE,
+  arrangeSubtreeHelper,
   computeLayoutedNodeOffsets,
   estimateLabelWidthPx,
   getLayoutedElementsD3,
@@ -862,5 +865,65 @@ describe("getLayoutedElementsD3 with the value of a terminal node", () => {
     expect(y("a") - y("end")).toBeGreaterThanOrEqual(120);
     // the placeholder is not a node of the tree
     expect(layouted.map((n) => n.id)).toEqual(nodes.map((n) => n.id));
+  });
+});
+
+describe("arrangeSubtreeHelper with right-aligned", () => {
+  /**
+   * Returns the pairs of branches that cross: the horizontal segment of an
+   * edge, from the vertical segment of its source to its target, through the
+   * vertical segment of the edges of another node
+   */
+  function findCrossings(tree: DecisionTree): string[] {
+    const nodes = tree.nodes;
+    const edges = Object.values(tree.edges);
+    const centerY = (id: string) =>
+      nodes[id]!.position.y + (nodes[id]!.measured?.height ?? 0) / 2;
+    // the vertical segment of the edges of each node, at the short step
+    const segments = new Map<
+      string,
+      { x: number; top: number; bottom: number }
+    >();
+    edges.forEach((edge) => {
+      const source = nodes[edge.source]!;
+      const x = source.position.x + (source.measured?.width ?? 0) + 40;
+      const ys = [centerY(edge.source), centerY(edge.target)];
+      const segment = segments.get(edge.source) ?? {
+        x,
+        top: Infinity,
+        bottom: -Infinity,
+      };
+      segments.set(edge.source, {
+        x,
+        top: Math.min(segment.top, ...ys),
+        bottom: Math.max(segment.bottom, ...ys),
+      });
+    });
+    const crossings: string[] = [];
+    edges.forEach((edge) => {
+      const y = centerY(edge.target);
+      const from = segments.get(edge.source)!.x;
+      const to = nodes[edge.target]!.position.x;
+      segments.forEach((segment, id) => {
+        if (
+          id !== edge.source &&
+          segment.x > from &&
+          segment.x < to &&
+          y > segment.top &&
+          y < segment.bottom
+        ) {
+          crossings.push(`${edge.id} crosses the edges of ${id}`);
+        }
+      });
+    });
+    return crossings;
+  }
+
+  test("should not cross branches in the Bathtub Blues demo tree", () => {
+    const tree = JSON.parse(JSON.stringify(bathtubTree)) as DecisionTree;
+    const targets = new Set(Object.values(tree.edges).map((e) => e.target));
+    const rootId = Object.keys(tree.nodes).find((id) => !targets.has(id))!;
+    arrangeSubtreeHelper(tree, rootId, true);
+    expect(findCrossings(tree)).toEqual([]);
   });
 });

@@ -386,6 +386,18 @@ function applyRightAlignedLayout(
     terminal.x = currentPosition;
     currentPosition += gaps[index] ?? 0;
   });
+
+  // NOTE: then each other node between its first and last child, from the
+  // terminal nodes up, as the tree layout places a node. Left where the tree
+  // layout put them, the nodes could have branches that cross, because the
+  // terminal nodes have moved. In depth-first order, the terminal nodes of a
+  // node are next to each other, so its branches stay between them.
+  root.eachAfter((node) => {
+    if (node.children && node.children.length > 0) {
+      const xs = node.children.map((child) => child.x ?? 0);
+      node.x = (Math.min(...xs) + Math.max(...xs)) / 2;
+    }
+  });
 }
 
 /**
