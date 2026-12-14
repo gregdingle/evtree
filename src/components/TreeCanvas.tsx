@@ -47,9 +47,8 @@ export function TreeCanvas({
   // Small is the size of the page, and large, the default, a step above
   // text-lg.
   // NOTE: the long step of an edge grows with the text, see getStepPx in
-  // edge-step.ts
-  // TODO: with large text, a label wraps sooner, because the width of a
-  // column, in layout.ts, does not grow with the text
+  // edge-step.ts, and so does the room that Arrange makes for a label, see
+  // widenColumnsForLabels in layout.ts
   const isLargeLabels = useTreeStore(selectCurrentLabelSize) === "large";
 
   // NOTE: Responsive design! Read-only mode for below medium size screens

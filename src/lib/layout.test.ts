@@ -868,6 +868,15 @@ describe("getLayoutedElementsD3 with the value of a terminal node", () => {
   });
 });
 
+/*
+  TODO: a test tree made to break the layout in every way we know of, in
+  src/data, arranged in both modes and checked for crossings, see
+  findCrossings, and for text that overlaps. It should have: terminal nodes in
+  every column, next to nodes with deep subtrees; long labels, one long word,
+  and empty labels; long amounts and probabilities; one child and many
+  children; an unbalanced tree, deep on one side; notes and a second root; and
+  both label sizes. The Bathtub Blues demo tree covers only some of it.
+*/
 describe("arrangeSubtreeHelper with right-aligned", () => {
   /**
    * Returns the pairs of branches that cross: the horizontal segment of an

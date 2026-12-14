@@ -161,14 +161,19 @@ export function computeLayoutedNodeOffsets(
  * @see https://d3js.org/d3-hierarchy/tree
  * @see https://codesandbox.io/p/sandbox/react-flow-d3-hierarchy-7p8xnf
  *
- * TODO: make auto-arrange better for the "Bathtub Blues" example, see
- * src/data/demo-bathtub-tree.json
+ * NOTE: the Bathtub Blues demo tree, src/data/demo-bathtub-tree.json, is a
+ * good test of it, see layout.test.ts
  */
 export const getLayoutedElementsD3 = (
   rootNodeId: string,
   nodes: AppNode[],
   edges: AppEdge[],
-  // QUESTION: node spacing dynamically by longest labels or terminal values?
+  // NOTE: the same spacing for every column and row. Room for long labels is
+  // made after, see widenColumnsForLabels, and for the value of a terminal
+  // node, by a placeholder, see buildHierarchy.
+  // NOTE: the defaults of nodeSpacing and separate are used only by tests:
+  // the app passes its own, 240 by 120 and 0.25 and 1.33, see
+  // arrangeSubtreeHelper.
   nodeSpacing = { horizontal: 200, vertical: 150 },
   separate = { siblings: 0.5, parents: 2 },
   rightAligned = false,
