@@ -80,8 +80,9 @@ export function RightSidePanel() {
           : ""; // multi
 
   return (
-    // HACK: depends on Toolbar height also
-    <div className="relative h-[calc(100vh-70px)] w-80 p-4">
+    // NOTE: the height of the column below the toolbar, see builder/page.tsx,
+    // so that the feedback link below is at its bottom
+    <div className="relative h-full w-80 p-4">
       <h2 className="mb-8 text-lg font-semibold select-none">
         {titlePrefix} Properties
       </h2>

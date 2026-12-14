@@ -262,9 +262,7 @@ export function Toolbar() {
   );
 
   return (
-    // HACK: see also RightSidePanel "Email us" feedback link that depends on
-    // height of Toolbar, also 'Empty canvas help text'
-    <div className="flex h-full items-center space-x-4 p-4">
+    <div className="flex h-full items-center space-x-4 px-4 pt-4 pb-3">
       <Link className="flex-1" href="/">
         <div className="flex items-center space-x-2 select-none">
           <Image
