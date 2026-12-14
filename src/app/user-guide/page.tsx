@@ -20,7 +20,9 @@ export default function UserGuide() {
         </p>
         <BrandBar />
         <p className="my-4 text-2xl font-semibold">
-          {/* TODO: the PDF is out of date. Add a section about the Issues
+          {/* TODO: the PDF is out of date. Its screenshots show the builder
+          before its new font and colors. Its source is not in the repo. Add a
+          section about the Issues
           page, see Issues.tsx: what an issue is, how the nodes of an issue are
           grouped by their description and branch labels, and how to export
           it. */}

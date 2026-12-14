@@ -25,6 +25,10 @@ export default function QuickStart() {
           </a>
           .
         </p>
+        {/* TODO: retake the screenshots, public/quick-start/*.png, which
+        show the builder in Arial, before its new font and colors. The same
+        framing and pixel size, in light mode, and compare old and new before
+        replacing them. */}
         <ol className="my-4 list-decimal pl-6">
           <li className="py-2">
             Open the{" "}
