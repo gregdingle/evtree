@@ -1,7 +1,14 @@
 import { hierarchy, tree } from "d3-hierarchy";
 import { values } from "es-toolkit/compat";
 
-import { AppEdge } from "./edge";
+import { AppEdge, filterTreeEdges } from "./edge";
+import { LABEL_MARGIN_PX, getLongStepSourceIds, getStepPx } from "./edge-step";
+import {
+  DEFAULT_LABEL_SIZE,
+  LABEL_FONT_PX,
+  LabelSize,
+  getMaxLabelPx,
+} from "./label-size";
 import { collectSubtreeNodeIds, getParentToChildNodeMap } from "./maps";
 import { AppNode } from "./node";
 import { DecisionTree } from "./tree";
@@ -358,6 +365,109 @@ function applyRightAlignedLayout(
   });
 }
 
+/**
+ * The average width of a character of a label, in em. A little over what was
+ * measured on the labels of a tree: 0.445 in Avenir Next, 0.441 in Nunito
+ * Sans, 0.435 in Arial, so that capitals and digits fit too.
+ */
+const LABEL_CHAR_EM = 0.5;
+
+/**
+ * The width that a label needs to fit in two lines, estimated from the number
+ * of characters of the longer line, at the best break between two words, and
+ * no wider than getMaxLabelPx. A label of one word is one line.
+ */
+export function estimateLabelWidthPx(
+  label: string,
+  labelSize: LabelSize,
+): number {
+  const words = label.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return 0;
+  }
+  const text = words.join(" ");
+  let chars = text.length;
+  let breakAt = -1;
+  words.slice(0, -1).forEach((word) => {
+    breakAt += word.length + 1;
+    chars = Math.min(chars, Math.max(breakAt, text.length - breakAt - 1));
+  });
+  return Math.min(
+    getMaxLabelPx(labelSize),
+    chars * LABEL_CHAR_EM * LABEL_FONT_PX[labelSize],
+  );
+}
+
+/**
+ * Widens a column of the arranged subtree where the label of an edge would
+ * not fit after the elbow, by moving the columns to its right, see
+ * estimateLabelWidthPx. The long step, see getLongStepSourceIds, makes a
+ * column wider, where it used to make the label narrower.
+ *
+ * NOTE: a column is never made narrower than the layout made it. Only edges
+ * to the next column count: an edge that spans more columns, as to a terminal
+ * node with right-aligned, has the room of all of them.
+ */
+export function widenColumnsForLabels(
+  tree: DecisionTree,
+  subtreeNodeIds: Set<string>,
+): void {
+  const labelSize = tree.labelSize ?? DEFAULT_LABEL_SIZE;
+  const longStepIds = getLongStepSourceIds(tree);
+  const nodes = [...subtreeNodeIds]
+    .map((id) => tree.nodes[id])
+    .filter((node) => node !== undefined);
+  const columnXs = [
+    ...new Set(nodes.map((node) => Math.round(node.position.x))),
+  ].sort((a, b) => a - b);
+
+  // the extra width that each column needs, by its x
+  const extraPx = new Map<number, number>();
+  filterTreeEdges(values(tree.edges)).forEach((edge) => {
+    const source = tree.nodes[edge.source];
+    const target = tree.nodes[edge.target];
+    if (
+      !source ||
+      !target ||
+      !subtreeNodeIds.has(source.id) ||
+      !subtreeNodeIds.has(target.id)
+    ) {
+      return;
+    }
+    const sourceX = Math.round(source.position.x);
+    const nextColumnX = columnXs.find((x) => x > sourceX);
+    if (Math.round(target.position.x) !== nextColumnX) {
+      return;
+    }
+    const gapPx =
+      target.position.x - source.position.x - (source.measured?.width ?? 0);
+    const neededPx =
+      getStepPx(longStepIds.has(source.id), labelSize) +
+      estimateLabelWidthPx(edge.data?.label ?? "", labelSize) +
+      2 * LABEL_MARGIN_PX;
+    if (neededPx > gapPx) {
+      extraPx.set(
+        sourceX,
+        Math.max(extraPx.get(sourceX) ?? 0, neededPx - gapPx),
+      );
+    }
+  });
+  if (extraPx.size === 0) {
+    return;
+  }
+
+  nodes.forEach((node) => {
+    const x = Math.round(node.position.x);
+    let shiftPx = 0;
+    extraPx.forEach((extra, columnX) => {
+      if (columnX < x) {
+        shiftPx += extra;
+      }
+    });
+    node.position = { ...node.position, x: node.position.x + shiftPx };
+  });
+}
+
 export function arrangeSubtreeHelper(
   tree: DecisionTree,
   rootNodeId: string,
@@ -404,4 +514,6 @@ export function arrangeSubtreeHelper(
       y: layoutedNode.position.y + offsetY,
     };
   });
+
+  widenColumnsForLabels(tree, subtreeNodeIds);
 }

@@ -20,6 +20,12 @@ export const SHORT_STEP_PX = 40;
 const LONG_STEP_PX = 76;
 
 /**
+ * The space between the label of an edge and the vertical segment, on each
+ * side, see EdgeTypes.tsx
+ */
+export const LABEL_MARGIN_PX = 6;
+
+/**
  * How far right of a terminal node its value and path probability reach, at
  * the small label size. "-$43K P=20.0%" reaches 77 pixels when measured, in
  * Hapless Harvest, and 94 at the large size.

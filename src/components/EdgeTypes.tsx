@@ -9,7 +9,8 @@ import {
 import { useShowEVs, useTreeCanvas } from "@/hooks/use-tree-canvas";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import { AppEdge } from "@/lib/edge";
-import { getStepPx } from "@/lib/edge-step";
+import { LABEL_MARGIN_PX, getStepPx } from "@/lib/edge-step";
+import { getMaxLabelPx } from "@/lib/label-size";
 import { convertProbabilityInputToDecimal } from "@/lib/percentage";
 import {
   selectComputedProbability,
@@ -24,9 +25,6 @@ import { formatProbability } from "@/utils/format";
 
 import { InlineEdit } from "./InlineEdit";
 import { WarningCircle } from "./WarningCircle";
-
-/** The space between the label of an edge and the vertical segment */
-const LABEL_MARGIN_PX = 6;
 
 /**
  * @see https://reactflow.dev/learn/customization/edge-labels
@@ -106,10 +104,14 @@ export function CustomEdge({
   // NOTE: as wide as the segment after the elbow, which the label is centered
   // on, less a margin on each side, so that it does not touch the vertical
   // segment, which is at the long step for some nodes. 30px min to fit the
-  // "???" placeholder.
+  // "???" placeholder. No wider than getMaxLabelPx, so that a long label
+  // wraps on a long edge too.
   const labelWidth = Math.max(
     30,
-    targetX - sourceX - stepPositionPx - 2 * LABEL_MARGIN_PX,
+    Math.min(
+      getMaxLabelPx(labelSize),
+      targetX - sourceX - stepPositionPx - 2 * LABEL_MARGIN_PX,
+    ),
   );
 
   return (

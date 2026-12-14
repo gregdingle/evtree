@@ -1,10 +1,13 @@
-import { createEdge } from "./edge";
+import { AppEdge, createEdge } from "./edge";
 import {
   MINIMUM_DISTANCE,
   computeLayoutedNodeOffsets,
+  estimateLabelWidthPx,
   getLayoutedElementsD3,
+  widenColumnsForLabels,
 } from "./layout";
-import { AppNode } from "./node";
+import { AppNode, NodeType } from "./node";
+import { DecisionTree } from "./tree";
 
 describe("computeLayoutedNodeOffsets", () => {
   const createTestNode = (
@@ -717,5 +720,108 @@ describe("getLayoutedElementsD3 with right-aligned", () => {
     // Within each branch, terminals should maintain their order
     expect(terminal1!.position.y).toBeLessThan(terminal2!.position.y);
     expect(terminal3!.position.y).toBeLessThan(terminal4!.position.y);
+  });
+});
+
+describe("estimateLabelWidthPx", () => {
+  test("should give the longer line at the best break, at half an em a character", () => {
+    // "Fraudulent" and "transfer rejected", 17 characters at 10 pixels
+    expect(estimateLabelWidthPx("Fraudulent transfer rejected", "large")).toBe(
+      170,
+    );
+    expect(estimateLabelWidthPx("Fraudulent transfer rejected", "small")).toBe(
+      136,
+    );
+  });
+
+  test("should give a label of one word on one line", () => {
+    expect(estimateLabelWidthPx(" Disgorgement ", "large")).toBe(120);
+  });
+
+  test("should be no wider than the maximum", () => {
+    expect(estimateLabelWidthPx("word ".repeat(100), "large")).toBe(320);
+    expect(estimateLabelWidthPx("word ".repeat(100), "small")).toBe(256);
+  });
+
+  test("should need no room for an empty label", () => {
+    expect(estimateLabelWidthPx("  ", "large")).toBe(0);
+  });
+});
+
+describe("widenColumnsForLabels", () => {
+  /**
+   * Builds a tree from rows of [id, parent id, type, x, y, label of the edge
+   * from the parent], with every node 30 pixels square
+   */
+  function buildTree(
+    rows: [string, string | null, NodeType, number, number, string?][],
+  ): DecisionTree {
+    const nodes: Record<string, AppNode> = {};
+    const edges: Record<string, AppEdge> = {};
+    rows.forEach(([id, parentId, type, x, y, label]) => {
+      nodes[id] = {
+        id,
+        type,
+        position: { x, y },
+        measured: { width: 30, height: 30 },
+        data: {},
+      };
+      if (parentId) {
+        const edge = createEdge(parentId, id, false, { label: label ?? "" });
+        edges[edge.id] = edge;
+      }
+    });
+    return {
+      id: "t",
+      name: "Test",
+      createdAt: "",
+      nodes,
+      edges,
+      labelSize: "large",
+    };
+  }
+
+  const xs = (tree: DecisionTree) =>
+    Object.fromEntries(
+      Object.values(tree.nodes).map((node) => [node.id, node.position.x]),
+    );
+
+  test("should leave the columns when the labels fit", () => {
+    const tree = buildTree([
+      ["root", null, "chance", 0, 100],
+      ["a", "root", "terminal", 240, 0, "Yes"],
+      ["b", "root", "terminal", 240, 200, "No"],
+    ]);
+    widenColumnsForLabels(tree, new Set(Object.keys(tree.nodes)));
+    expect(xs(tree)).toEqual({ root: 0, a: 240, b: 240 });
+  });
+
+  test("should widen a column for a long label, and move the columns after it", () => {
+    // the gap is 240 - 30 = 210, and the label needs 40 + 290 + 12, for two
+    // lines of 15 words, 29 characters each
+    const label = "x ".repeat(30).trim();
+    const tree = buildTree([
+      ["root", null, "chance", 0, 100],
+      ["a", "root", "chance", 240, 0, label],
+      ["b", "root", "terminal", 240, 200, "No"],
+      ["c", "a", "terminal", 480, 0, "Yes"],
+    ]);
+    widenColumnsForLabels(tree, new Set(Object.keys(tree.nodes)));
+    expect(xs(tree)).toEqual({ root: 0, a: 372, b: 372, c: 612 });
+  });
+
+  test("should widen a column by the long step, so that the label keeps its room", () => {
+    // NOTE: "node" has the long step, for the value of "end", see
+    // getLongStepSourceIds. Its labels need 95 + 160 + 12, from a gap of 210.
+    const label = "x".repeat(16);
+    const tree = buildTree([
+      ["root", null, "chance", 0, 300],
+      ["node", "root", "chance", 240, 100],
+      ["end", "root", "terminal", 240, 300],
+      ["a", "node", "terminal", 480, 0, label],
+      ["b", "node", "terminal", 480, 400, "No"],
+    ]);
+    widenColumnsForLabels(tree, new Set(Object.keys(tree.nodes)));
+    expect(xs(tree)).toEqual({ root: 0, node: 240, end: 240, a: 537, b: 537 });
   });
 });
