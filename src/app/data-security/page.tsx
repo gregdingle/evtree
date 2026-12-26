@@ -71,8 +71,9 @@ export default function DataSecurity() {
         {/* TODO: screenshot to AI feature */}
         <p className="my-4">
           <strong>Partial exception #2:</strong> When you create a new tree by
-          clicking <em>Generate with AI</em>, the app sends a copy of the text
-          you entered to an{" "}
+          clicking <em>Generate with AI</em>, or when you chat with the AI in
+          the <em>Chat</em> tab, the app sends a copy of the text you entered to
+          an{" "}
           <a
             target="_blank"
             className="bluelink"
@@ -81,25 +82,7 @@ export default function DataSecurity() {
             AI service
           </a>{" "}
           for processing. The AI service has its own data policies which you
-          should review. This feature is optional and only used when you
-          explicitly choose to generate a tree with AI.
-        </p>
-        <p className="my-4">
-          <strong>Partial exception #3:</strong> When you send a message in the{" "}
-          <em>Chat</em> about a tree, the app sends your message to the same AI
-          service, together with the tree, the earlier messages of that chat,
-          and the text that the tree was generated from, if there is one. This
-          happens with every message, and only when you send one. The chat and
-          that text are stored locally in your browser, apart from the tree:
-          they are not part of an exported tree or of a link that you share.
-          They are removed when you delete the tree.
-        </p>
-        <p className="my-4">
-          When you ask the AI in the <em>Chat</em> to look up a point of law, it
-          writes a legal question, and that question alone, with the
-          jurisdiction, is sent to a search of the web by Google. The tree, the
-          text that the tree was generated from and the rest of the chat are not
-          part of the search. The chat shows the question that was sent.
+          should review. The AI features of the app are completely optional.
         </p>
         <p className="my-4">
           You are welcome to review our{" "}
