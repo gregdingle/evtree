@@ -65,7 +65,7 @@ function selectSelectionName(
   }
   return edges[0]
     ? `Branch “${edges[0].data?.label || "no label"}”`
-    : `Node “${nodes[0]!.data.description || nodes[0]!.type}”`;
+    : `“${nodes[0]!.data.description || nodes[0]!.type}”`;
 }
 
 /**
@@ -73,7 +73,7 @@ function selectSelectionName(
  * likely to want next, from the selection and from where the reasons of the
  * tree come from.
  *
- * NOTE: the first three are the names of the ways of working in
+ * NOTE: the first two are the names of the ways of working in
  * chat-prompt.md, or chat-prompt-general.md for a tree that is not legal,
  * which say how the AI is to go about each. The names differ where the legal
  * one assumes two sides, see content-domain.ts.
@@ -91,12 +91,15 @@ function getSuggestions(
   return [
     hasSelection &&
       (isLegal ? "Argue the other side." : "Argue against this outcome."),
-    hasSelection && "Make an issue consistent.",
     // NOTE: the one suggestion that searches the web, see chat-search.ts
     hasSelection && "Look up the rule or standard for this.",
     hasSelection &&
       hasSource &&
       `What does the ${CONTENT_DOMAIN_TEXT[contentDomain].sourceName} say about this?`,
+    // NOTE: "Make an issue consistent." was shown for a selection too, and
+    // removed. It compares the rows that have the same question, so it had
+    // nothing to do for a question that is on one path only, and "issue" is
+    // a legal word. Its way of working in the chat prompts is still there.
     // TODO: play with suggestions for when nothing is selected. Removed for
     // now, with what each was shown for:
     // - "Review the points suggested by AI.", when some reasons have the
