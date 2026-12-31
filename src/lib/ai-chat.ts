@@ -35,9 +35,9 @@ import {
 import {
   ChatSearch,
   MAX_SEARCHES,
-  SEARCH_TOOL_NAME,
   SearchModel,
   getChatSearchText,
+  getSearchContentDomain,
   parseChatSearchArgs,
   runChatSearch,
   startChatSearch,
@@ -47,6 +47,11 @@ import {
   applyChatToolCall,
   checkChatToolCall,
 } from "./chat-tools";
+import {
+  CONTENT_DOMAIN_TEXT,
+  ContentDomain,
+  getContentDomainForAI,
+} from "./content-domain";
 import { getRootNodeIds } from "./maps";
 import { computeNetExpectedValues } from "./selectors";
 import { DecisionTree } from "./tree";
@@ -118,12 +123,19 @@ export const MAX_HISTORY_MESSAGES = 20;
  * NOTE: the prompt of the generation is included whole, so that the chat and
  * the generation follow one method, such as which side values are for, and
  * what a quote and a reason are.
+ *
+ * @param contentDomain - What the tree is about, for the heading of the text
+ * that it was generated from. The prompts are picked for it by the caller,
+ * see getChatModel in ai.ts.
  */
 export function buildChatSystemInstruction(
   chatPrompt: string,
   treePrompt: string,
   chat: Pick<Chat, "issues" | "openQuestions" | "source"> | undefined,
+  contentDomain: ContentDomain = "legal",
 ): string {
+  const sourceHeading =
+    contentDomain === "legal" ? "The case description" : "The description";
   const parts = [
     chatPrompt.trim(),
     `# How the tree was built\n\nThese are the instructions that a tree is generated with. They are given to you as the method to follow, not as a task: do not generate a tree.\n\n<method>\n${treePrompt.trim()}\n</method>`,
@@ -142,8 +154,8 @@ export function buildChatSystemInstruction(
   }
   parts.push(
     chat?.source
-      ? `# The case description\n\n<case_description>\n${chat.source.text.trim()}\n</case_description>`
-      : "# The case description\n\nThere is no case description for this tree. Give no `quote`.",
+      ? `# ${sourceHeading}\n\n<case_description>\n${chat.source.text.trim()}\n</case_description>`
+      : `# ${sourceHeading}\n\nThere is no ${sourceHeading.toLowerCase().replace(/^the /, "")} for this tree. Give no \`quote\`.`,
   );
   return parts.join("\n\n");
 }
@@ -287,13 +299,51 @@ export function buildChatContents(
     // NOTE: the case description that a tree was generated from is in the
     // system instruction, see buildChatSystemInstruction
     const text = message.isCaseDescription
-      ? "(Part of the case description, which is above.)"
+      ? `(Part of the ${CONTENT_DOMAIN_TEXT[getContentDomainForAI(tree)].sourceName}, which is above.)`
       : message.text;
     return {
       role: "user",
       parts: [{ type: "text", text: context + text }],
     };
   });
+}
+
+/**
+ * The shortest text that the AI is asked what a tree is about from, in
+ * characters. A tree that is made by hand and a message like "hello" say too
+ * little, and the chat goes on as general without keeping it.
+ */
+export const MIN_CONTENT_DOMAIN_TEXT_LENGTH = 40;
+
+/**
+ * Returns what to tell what a tree is about from, see classifyContentDomain
+ * in ai.ts: the name and the description of the tree, its questions and
+ * labels, and what the user wrote in the chat, latest first. Null when that
+ * is too short to tell.
+ *
+ * NOTE: for a tree that has none, which is one made by hand, or an empty tree
+ * whose chat is to generate it. A generated tree has one from its generation.
+ */
+export function getContentDomainText(
+  tree: DecisionTree,
+  messages: Pick<ChatMessage, "role" | "text">[],
+  text: string,
+): string | null {
+  const rows = convertDecisionTreeToAIRows(tree, getAIRowAliases(tree));
+  const parts = [
+    text,
+    ...messages
+      .filter((message) => message.role === "user")
+      .map((message) => message.text)
+      .reverse(),
+    tree.name,
+    tree.description ?? "",
+    ...rows.flatMap((row) => [row.question ?? "", row.label ?? ""]),
+  ]
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const joined = parts.join("\n");
+  return joined.length >= MIN_CONTENT_DOMAIN_TEXT_LENGTH ? joined : null;
 }
 
 /** Returns the expected value of a tree as the app shows it, or "" */
@@ -336,7 +386,13 @@ function getToolContext(
       .flatMap((search) => search.sources)
       .map((source) => [source.id, source]),
   );
-  return { tree, aliases, sourceText: chat?.source?.text, sources };
+  return {
+    tree,
+    aliases,
+    sourceText: chat?.source?.text,
+    sources,
+    contentDomain: getContentDomainForAI(tree),
+  };
 }
 
 /**
@@ -530,8 +586,9 @@ async function runSearch(
   turn: ChatTurn,
   { searchModel, onSearch, signal }: SendChatMessageArgs,
   call: FunctionCall,
+  contentDomain: ContentDomain,
 ): Promise<Record<string, unknown>> {
-  const parsed = parseChatSearchArgs(call.args);
+  const parsed = parseChatSearchArgs(call.args, contentDomain);
   if (parsed.error !== undefined) {
     return { error: parsed.error };
   }
@@ -544,7 +601,7 @@ async function runSearch(
       error: `Only ${MAX_SEARCHES} searches for a message of the user. Answer from what was found, and say what is still open.`,
     };
   }
-  const started = startChatSearch(parsed.args);
+  const started = startChatSearch(parsed.args, contentDomain);
   onSearch?.(started);
   const { search, response } = await runChatSearch(
     searchModel,
@@ -608,6 +665,7 @@ async function runGeneration(
       },
       tree,
       description,
+      getContentDomainForAI(tree),
       started,
       update,
       signal,
@@ -694,8 +752,11 @@ export async function sendChatMessage(
       // a search of this round
       for (const call of calls) {
         let response: Record<string, unknown>;
-        if (call.name === SEARCH_TOOL_NAME) {
-          response = await runSearch(turn, args, call);
+        // NOTE: the search of the law or of the web, by the name that the AI
+        // called, of the one that it was given, see getChatModel in ai.ts
+        const searchContentDomain = getSearchContentDomain(call.name);
+        if (searchContentDomain) {
+          response = await runSearch(turn, args, call, searchContentDomain);
         } else if (call.name === GENERATE_TOOL_NAME) {
           response = await runGeneration(turn, args);
         } else {

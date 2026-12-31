@@ -1,4 +1,4 @@
-import { cloneDeep } from "es-toolkit";
+import { cloneDeep, sortBy } from "es-toolkit";
 import { values } from "es-toolkit/compat";
 
 import ageDefendant from "@/data/reference/age-discrimination-defendant-tree.json";
@@ -10,6 +10,7 @@ import productLiability from "@/data/reference/product-liability-tree.json";
 import {
   SOURCE_AI,
   SOURCE_DESCRIPTION,
+  SOURCE_FOOTNOTES,
   SOURCE_NOT_FOUND,
   SOURCE_SEARCH,
   convertAIStructureToDecisionTree,
@@ -97,6 +98,8 @@ function convert(aiNodes: AINode[], currency: AITree["currency"] = "USD") {
       openQuestions: [],
     },
     "Name",
+    undefined,
+    "legal",
   );
   const edges = values(tree.edges);
   const getEdge = (label: string) =>
@@ -209,9 +212,14 @@ describe("convertAIStructureToDecisionTree", () => {
     });
 
     test("should not have the text itself", () => {
-      const { description } = convertAIStructureToDecisionTree(aiTree, "Name", {
-        text: "A confidential statement",
-      });
+      const { description } = convertAIStructureToDecisionTree(
+        aiTree,
+        "Name",
+        {
+          text: "A confidential statement",
+        },
+        "legal",
+      );
       expect(description).toContain("A buyer sues a seller.");
       expect(description).not.toContain("confidential");
     });
@@ -235,6 +243,7 @@ describe("convertAIStructureToDecisionTree", () => {
         },
         "Name",
         text === undefined ? undefined : { text },
+        "legal",
       );
       return values(tree.edges).map((edge) => edge.data?.description);
     };
@@ -418,6 +427,122 @@ describe("convertAIStructureToDecisionTree", () => {
     });
   });
 
+  test("should keep what the tree is about, with the footnotes for it", () => {
+    const tree = convertAIStructureToDecisionTree(
+      {
+        currency: "USD",
+        summary: "Summary.",
+        issues: [],
+        nodes: nodes.map((node) => ({ ...node, quote: null })),
+        openQuestions: [],
+      },
+      "Name",
+      { text: "A text." },
+      "general",
+    );
+    expect(tree.contentDomain).toBe("general");
+    const footnoted = values(tree.edges).filter((edge) =>
+      edge.data?.description?.endsWith(SOURCE_FOOTNOTES.general.ai),
+    );
+    expect(footnoted).toHaveLength(values(tree.edges).length);
+  });
+
+  describe("a decision node", () => {
+    const option = (id: string, label: string, cost: number): AINode => ({
+      id,
+      parentId: "n1",
+      label,
+      quote: null,
+      reason: "Why.",
+      probability: null,
+      decision: false,
+      question: "Does it work?",
+      value: null,
+      cost,
+    });
+    const outcome = (
+      id: string,
+      parentId: string,
+      probability: number,
+      value: number,
+    ): AINode => ({
+      id,
+      parentId,
+      label: `${id} outcome`,
+      quote: null,
+      reason: "Why.",
+      probability,
+      decision: false,
+      question: null,
+      value,
+      cost: null,
+    });
+    const aiNodes: AINode[] = [
+      {
+        id: "n1",
+        parentId: null,
+        label: null,
+        quote: null,
+        reason: null,
+        probability: null,
+        decision: true,
+        question: "Buy or build?",
+        value: null,
+        cost: null,
+      },
+      option("n2", "Build", 80000),
+      option("n3", "Buy", 120000),
+      outcome("n4", "n2", 0.5, 300000),
+      outcome("n5", "n2", 0.5, 0),
+      outcome("n6", "n3", 0.7, 300000),
+      outcome("n7", "n3", 0.3, 0),
+    ];
+    const convertAs = (contentDomain: "legal" | "general") =>
+      convertAIStructureToDecisionTree(
+        {
+          currency: "USD",
+          summary: "Summary.",
+          issues: [],
+          nodes: aiNodes,
+          openQuestions: [],
+        },
+        "Name",
+        undefined,
+        contentDomain,
+      );
+
+    test("should be made in a general tree, with options that have no probability", () => {
+      const tree = convertAs("general");
+      const root = values(tree.nodes).find(
+        (node) => node.data.description === "Buy or build?",
+      )!;
+      expect(root.type).toBe("decision");
+      // NOTE: the larger option first, by the place of its node
+      const options = sortBy(
+        values(tree.edges).filter((edge) => edge.source === root.id),
+        [(edge) => tree.nodes[edge.target]!.position.y],
+      );
+      expect(options.map((edge) => edge.data?.label)).toEqual(["Buy", "Build"]);
+      expect(options.map((edge) => edge.data?.probabilityExpr)).toEqual([
+        undefined,
+        undefined,
+      ]);
+      // The chat gets it back as a decision
+      const aliases = getAIRowAliases(tree);
+      expect(convertDecisionTreeToAIRows(tree, aliases)[0]).toMatchObject({
+        decision: true,
+        question: "Buy or build?",
+      });
+    });
+
+    test("should not be made in a legal tree, which has none yet", () => {
+      const tree = convertAs("legal");
+      expect(values(tree.nodes).map((node) => node.type)).not.toContain(
+        "decision",
+      );
+    });
+  });
+
   test("should not depend on the order of the AI nodes", () => {
     const { tree, edges, getEdge } = convert([...nodes].reverse());
     expect(values(tree.nodes)).toHaveLength(4);
@@ -456,6 +581,37 @@ describe("splitReasonSource", () => {
       getReasonWithSource("Because.", "a quote", undefined, "justia.com"),
     ).toBe(`Because.\n\n${SOURCE_SEARCH} justia.com`);
     expect(getReasonWithSource("", null, "Text.", "justia.com")).toBe("");
+  });
+
+  test("should take back the footnotes of a general tree too", () => {
+    const { general } = SOURCE_FOOTNOTES;
+    const footnoted = (quote: string | null, text: string) =>
+      getReasonWithSource("Because.", quote, text, undefined, "general");
+    expect(footnoted("all needs", "It fits all needs.")).toBe(
+      `Because.\n\n${general.description} "all needs"`,
+    );
+    expect(footnoted("no needs", "It fits all needs.")).toBe(
+      `Because.\n\n${general.notFound} "no needs"`,
+    );
+    expect(footnoted(null, "It fits all needs.")).toBe(
+      `Because.\n\n${general.ai}`,
+    );
+    expect(general.ai).not.toContain("case");
+    expect(
+      splitReasonSource(footnoted("all needs", "It fits all needs.")),
+    ).toEqual({
+      reason: "Because.",
+      quote: "all needs",
+      source: "description",
+    });
+    expect(
+      splitReasonSource(footnoted("no needs", "It fits all needs.")),
+    ).toEqual({ reason: "Because.", quote: "no needs", source: "notFound" });
+    expect(splitReasonSource(footnoted(null, "It fits all needs."))).toEqual({
+      reason: "Because.",
+      quote: null,
+      source: "ai",
+    });
   });
 
   test("should leave a reason without a footnote as it is", () => {
@@ -506,6 +662,7 @@ describe("convertDecisionTreeToAIRows", () => {
       },
       "Name",
       { text: sourceText },
+      "legal",
     );
     // NOTE: the survive branch leads to the larger amount, so it comes first
     expect(getRows(tree)).toEqual([

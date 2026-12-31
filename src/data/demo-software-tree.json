@@ -1,0 +1,136 @@
+{
+  "id": "software-demo",
+  "contentDomain": "general",
+  "name": "City Software Demo Tree",
+  "description": "A city council needs management software. It can buy a product off the shelf, or outsource the coding of its own. Software that works saves the council $300,000 over three years.\n\nAdapted from the example \"City council management software\" by Anna Wiertlewska (2017) in the SilverDecisions gallery, https://github.com/SilverDecisions/SilverDecisions/wiki/Gallery, published there under the GNU Lesser General Public License version 3.",
+  "createdAt": "2026-11-23T12:00:00.000Z",
+  "updatedAt": "2026-11-23T12:00:00.000Z",
+  "currency": "USD",
+  "rounding": "US",
+  "terminalValueDisplay": "net",
+  "nodes": {
+    "decision": {
+      "id": "decision",
+      "type": "decision",
+      "data": {
+        "description": "Buy or build the software?"
+      },
+      "position": { "x": 100, "y": 0 },
+      "measured": { "width": 34, "height": 34 }
+    },
+    "buy": {
+      "id": "buy",
+      "type": "chance",
+      "data": {
+        "description": "Does it fit our needs?",
+        "costExpr": "120000"
+      },
+      "position": { "x": 340, "y": -139.8 },
+      "measured": { "width": 34, "height": 34 }
+    },
+    "build": {
+      "id": "build",
+      "type": "chance",
+      "data": {
+        "description": "Does it work?",
+        "costExpr": "80000"
+      },
+      "position": { "x": 340, "y": 139.8 },
+      "measured": { "width": 34, "height": 34 }
+    },
+    "buy-fits": {
+      "id": "buy-fits",
+      "type": "terminal",
+      "data": { "description": "", "valueExpr": "300000" },
+      "position": { "x": 580, "y": -197.8 },
+      "measured": { "width": 24, "height": 30 }
+    },
+    "buy-useless": {
+      "id": "buy-useless",
+      "type": "terminal",
+      "data": { "description": "", "valueExpr": "0" },
+      "position": { "x": 580, "y": -77.8 },
+      "measured": { "width": 24, "height": 30 }
+    },
+    "build-works": {
+      "id": "build-works",
+      "type": "terminal",
+      "data": { "description": "", "valueExpr": "300000" },
+      "position": { "x": 580, "y": 81.8 },
+      "measured": { "width": 24, "height": 30 }
+    },
+    "build-fails": {
+      "id": "build-fails",
+      "type": "terminal",
+      "data": { "description": "", "valueExpr": "0" },
+      "position": { "x": 580, "y": 201.8 },
+      "measured": { "width": 24, "height": 30 }
+    }
+  },
+  "edges": {
+    "decision-buy": {
+      "id": "decision-buy",
+      "source": "decision",
+      "target": "buy",
+      "type": "custom",
+      "data": {
+        "label": "Buy off the shelf",
+        "description": "A product that is ready to use, for $120,000."
+      }
+    },
+    "decision-build": {
+      "id": "decision-build",
+      "source": "decision",
+      "target": "build",
+      "type": "custom",
+      "data": {
+        "label": "Outsource the coding",
+        "description": "Software written for the council by an outside firm, for $80,000."
+      }
+    },
+    "buy-buy-fits": {
+      "id": "buy-buy-fits",
+      "source": "buy",
+      "target": "buy-fits",
+      "type": "custom",
+      "data": {
+        "label": "Fits needs",
+        "description": "The product does what the council needs, and saves $300,000 over three years.",
+        "probabilityExpr": "0.7"
+      }
+    },
+    "buy-buy-useless": {
+      "id": "buy-buy-useless",
+      "source": "buy",
+      "target": "buy-useless",
+      "type": "custom",
+      "data": {
+        "label": "Does not fit",
+        "description": "The product does not fit the work of the council, and is useless.",
+        "probabilityExpr": "0.3"
+      }
+    },
+    "build-build-works": {
+      "id": "build-build-works",
+      "source": "build",
+      "target": "build-works",
+      "type": "custom",
+      "data": {
+        "label": "Works",
+        "description": "The software is delivered and works, and saves $300,000 over three years.",
+        "probabilityExpr": "0.5"
+      }
+    },
+    "build-build-fails": {
+      "id": "build-build-fails",
+      "source": "build",
+      "target": "build-fails",
+      "type": "custom",
+      "data": {
+        "label": "Does not work",
+        "description": "Half of such projects fail, and the software is of no use.",
+        "probabilityExpr": "0.5"
+      }
+    }
+  }
+}

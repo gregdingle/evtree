@@ -11,6 +11,7 @@ import {
   buildChatContents,
   buildChatSystemInstruction,
   getChatIntro,
+  getContentDomainText,
   rejectChatEdit,
   sendChatMessage,
 } from "./ai-chat";
@@ -208,6 +209,8 @@ beforeEach(() => {
       openQuestions: [],
     },
     "Tree",
+    undefined,
+    "legal",
   );
   treeId = useTreeStore.getState().loadTree(tree, false);
   useTreeStore.getState().arrange();
@@ -237,6 +240,45 @@ describe("buildChatSystemInstruction", () => {
     expect(instruction).toContain("There is no case description");
     expect(instruction).not.toContain("<issues>");
   });
+
+  test("should name the text a description for a general tree", () => {
+    const instruction = buildChatSystemInstruction(
+      "CHAT",
+      "METHOD",
+      { source: { text: "The council needs software." } },
+      "general",
+    );
+    expect(instruction).toContain("# The description\n\n<case_description>");
+    expect(instruction).not.toContain("case description");
+    expect(
+      buildChatSystemInstruction("CHAT", "METHOD", undefined, "general"),
+    ).toContain("There is no description for this tree.");
+  });
+});
+
+describe("getContentDomainText", () => {
+  const tree = () => selectCurrentTree(useTreeStore.getState())!;
+
+  test("should tell from the message, the tree and its rows", () => {
+    const text = getContentDomainText(
+      tree(),
+      [{ role: "user", text: "An earlier message" }],
+      "Is this a good idea?",
+    )!;
+    expect(text.indexOf("Is this a good idea?")).toBe(0);
+    expect(text).toContain("An earlier message");
+    expect(text).toContain("Tree");
+    // NOTE: the questions and labels of the rows
+    expect(text).toContain("Is the motion granted?");
+    expect(text).toContain("Denied");
+  });
+
+  test("should say nothing from too little", () => {
+    const empty = useTreeStore.getState().createTree("New", "");
+    expect(
+      getContentDomainText(useTreeStore.getState().trees[empty]!, [], "hi"),
+    ).toBeNull();
+  });
 });
 
 describe("getChatIntro", () => {
@@ -261,6 +303,7 @@ describe("getChatIntro", () => {
       },
       "Tree",
       source,
+      "legal",
     );
     expect(getChatIntro(tree)).toEqual({
       nodes: 5,
@@ -837,6 +880,9 @@ describe("generating a tree in the chat", () => {
     generateTree.mockClear();
     useChatStore.setState({ chats: {} });
     treeId = useTreeStore.getState().createTree("Empty", "");
+    // NOTE: as the chat keeps it before the message is sent, after the AI
+    // told that the case is legal, see Chat.tsx
+    useTreeStore.getState().setContentDomain(treeId, "legal");
     useTreeStore.temporal.getState().clear();
   });
 
@@ -847,10 +893,12 @@ describe("generating a tree in the chat", () => {
     ]);
     expect(generateTree).toHaveBeenCalledWith(
       caseDescription.trim(),
+      "legal",
       expect.any(Function),
       undefined,
     );
     expect(getRows()).toHaveLength(nodes.length);
+    expect(getTree().contentDomain).toBe("legal");
     expect(getTree().currency).toBe("USD");
     expect(getTree().description).toContain("A roof that leaks.");
     expect(getChat().source?.text).toBe(caseDescription.trim());
@@ -890,6 +938,7 @@ describe("generating a tree in the chat", () => {
     // NOTE: with the question of the AI, which an answer needs to be read
     expect(generateTree).toHaveBeenCalledWith(
       `${caseDescription.trim()}\n\nBefore the tree was built, the user was asked:\nWhich side is the tree for?\n\nThe user answered:\nDefense.`,
+      "legal",
       expect.any(Function),
       undefined,
     );
@@ -913,12 +962,32 @@ describe("generating a tree in the chat", () => {
     const text = `${caseDescription.trim()}\n\nGenerate the tree from the description.`;
     expect(generateTree).toHaveBeenCalledWith(
       text,
+      "legal",
       expect.any(Function),
       undefined,
     );
     expect(getChat().source?.text).toBe(text);
     // NOTE: the description of the tree stays as the user wrote it
     expect(getTree().description).toBe(caseDescription.trim());
+  });
+
+  test("should generate a tree that is not detected as general", async () => {
+    // NOTE: a new tree, which has none until the AI tells
+    treeId = useTreeStore.getState().createTree("Empty", "");
+    await sendGenerate([{ calls: [generate] }, { text: ["Done."] }]);
+    expect(generateTree).toHaveBeenCalledWith(
+      caseDescription.trim(),
+      "general",
+      expect.any(Function),
+      undefined,
+    );
+    expect(getTree().contentDomain).toBe("general");
+    const contents = buildChatContents(
+      getChat().messages,
+      getTree(),
+      getChat().aliases,
+    );
+    expect(getText(contents[0])).toContain("(Part of the description,");
   });
 
   test("should take the fill back with one undo", async () => {

@@ -1,4 +1,11 @@
-import { AINode, AITreeSchema, aiTreeJsonSchema } from "./ai-schemas";
+import { cloneDeep } from "es-toolkit";
+
+import {
+  AINode,
+  AITreeSchema,
+  aiTreeJsonSchema,
+  getAITreeJsonSchema,
+} from "./ai-schemas";
 
 function root(overrides: Partial<AINode> = {}): AINode {
   return {
@@ -169,5 +176,80 @@ describe("AITreeSchema", () => {
         child("c", "n1", 0.7),
       ]),
     ).toEqual([]);
+  });
+});
+
+describe("getAITreeJsonSchema", () => {
+  test("should be the legal schema for a legal tree", () => {
+    expect(getAITreeJsonSchema("legal")).toBe(aiTreeJsonSchema);
+  });
+
+  test("should have no legal terms for a general tree, and leave the legal one as it is", () => {
+    const before = JSON.stringify(aiTreeJsonSchema);
+    const general = JSON.stringify(getAITreeJsonSchema("general"));
+    expect(JSON.stringify(aiTreeJsonSchema)).toBe(before);
+    expect(before).toMatch(/judge|jury|lawyer|Policy void|dispute/);
+    expect(general).not.toMatch(
+      /judge|jury|lawyer|court|Policy void|dispute|summary judgment|\bcase\b/,
+    );
+    // NOTE: only descriptions differ, and the field for a decision node,
+    // which a legal tree does not have
+    const strip = (text: string) =>
+      JSON.parse(text, (key, value) =>
+        key === "description" ? undefined : value,
+      );
+    const node = (schema: object) =>
+      (schema as { properties: { nodes: { items: NodeSchema } } }).properties
+        .nodes.items;
+    type NodeSchema = { properties: object; required: string[] };
+    const stripped = strip(general);
+    expect(node(stripped).properties).toHaveProperty("decision");
+    expect(node(stripped).required).toContain("decision");
+    expect(node(strip(before)).properties).not.toHaveProperty("decision");
+    delete (node(stripped).properties as Record<string, unknown>)["decision"];
+    node(stripped).required = node(stripped).required.filter(
+      (key) => key !== "decision",
+    );
+    expect(stripped).toEqual(strip(before));
+  });
+});
+
+describe("a decision node", () => {
+  const decision = [
+    root({ decision: true, question: "Buy or build?" }),
+    child("n2", "n1", 0, { probability: null, cost: 120000, value: null }),
+    child("n3", "n1", 0, { probability: null, cost: 80000, value: null }),
+    child("n4", "n2", 0.7, { value: 300000 }),
+    child("n5", "n2", 0.3, { value: 0 }),
+    child("n6", "n3", 0.5, { value: 300000 }),
+    child("n7", "n3", 0.5, { value: 0 }),
+  ];
+
+  test("should take options without a probability", () => {
+    expect(getMessages(decision)).toEqual([]);
+  });
+
+  test("should need two options or more, each with a label and reason", () => {
+    expect(
+      getMessages([
+        root({ decision: true }),
+        child("n2", "n1", 0, { probability: null }),
+      ]),
+    ).toEqual(["Decision node n1 must have at least two options"]);
+    expect(
+      getMessages([
+        root({ decision: true }),
+        child("n2", "n1", 0, { probability: null, label: null }),
+        child("n3", "n1", 0, { probability: null }),
+      ]),
+    ).toEqual(["Node n2 must have a label and reason"]);
+  });
+
+  test("should still need a probability for a branch of an event", () => {
+    const nodes = cloneDeep(decision);
+    nodes[3]!.probability = null;
+    expect(getMessages(nodes)).toContain(
+      "Node n4 must have a label, reason and probability",
+    );
   });
 });

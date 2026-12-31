@@ -8,17 +8,29 @@ import { values } from "es-toolkit/compat";
 
 import { ChatEdit, selectChat, useChatStore } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
-import { generateDecisionTree, getChatModel, getSearchModel } from "@/lib/ai";
+import {
+  classifyContentDomain,
+  generateDecisionTree,
+  getChatModel,
+  getSearchModel,
+} from "@/lib/ai";
 import {
   ChatIntro,
   acceptChatEdit,
   getChatIntro,
+  getContentDomainText,
   rejectChatEdit,
   sendChatMessage,
 } from "@/lib/ai-chat";
 import { ARRANGE_FADE_MS } from "@/lib/animate";
 import type { ChatGeneration } from "@/lib/chat-generate";
 import type { ChatSearch } from "@/lib/chat-search";
+import {
+  CONTENT_DOMAIN_TEXT,
+  ContentDomain,
+  getContentDomain,
+  getContentDomainForAI,
+} from "@/lib/content-domain";
 import { firebaseApp } from "@/lib/firebase";
 import { selectCurrentTree } from "@/lib/selectors";
 
@@ -62,9 +74,12 @@ function selectSelectionName(
  * tree come from.
  *
  * NOTE: the first three are the names of the ways of working in
- * chat-prompt.md, which say how the AI is to go about each.
+ * chat-prompt.md, or chat-prompt-general.md for a tree that is not legal,
+ * which say how the AI is to go about each. The names differ where the legal
+ * one assumes two sides, see content-domain.ts.
  */
 function getSuggestions(
+  contentDomain: ContentDomain,
   intro: ChatIntro,
   hasSelection: boolean,
   hasSource: boolean,
@@ -72,14 +87,16 @@ function getSuggestions(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   isGenerated: boolean,
 ): string[] {
+  const isLegal = contentDomain === "legal";
   return [
-    hasSelection && "Argue the other side.",
+    hasSelection &&
+      (isLegal ? "Argue the other side." : "Argue against this outcome."),
     hasSelection && "Make an issue consistent.",
     // NOTE: the one suggestion that searches the web, see chat-search.ts
-    hasSelection && "Look up the legal test for this.",
+    hasSelection && "Look up the rule or standard for this.",
     hasSelection &&
       hasSource &&
-      "What does the case description say about this?",
+      `What does the ${CONTENT_DOMAIN_TEXT[contentDomain].sourceName} say about this?`,
     // TODO: play with suggestions for when nothing is selected. Removed for
     // now, with what each was shown for:
     // - "Review the points suggested by AI.", when some reasons have the
@@ -116,6 +133,11 @@ export function Chat() {
     return tree ? getChatIntro(tree) : emptyIntro;
   }, isEqual);
   const selectionName = useTreeStore(selectSelectionName);
+  // NOTE: undefined until the AI has told what the tree is about, see
+  // content-domain.ts. The chat is shown in general words meanwhile.
+  const contentDomain = useTreeStore((state) =>
+    getContentDomain(selectCurrentTree(state)),
+  );
   const { fitView } = useReactFlow();
 
   const [input, setInput] = useState("");
@@ -150,20 +172,42 @@ export function Chat() {
       return;
     }
     setFailure(null);
-    let model;
-    let searchModel;
-    try {
-      model = getChatModel(chat);
-      searchModel = getSearchModel();
-    } catch (error) {
-      setFailure(error instanceof Error ? error.message : String(error));
-      return;
-    }
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
     setInput("");
     setPending({ text: "", edits: [], searches: [] });
     try {
+      // NOTE: a tree that is not detected yet is asked about first, which
+      // picks the prompts and the search of the chat, see content-domain.ts.
+      // Once known, it is kept with the tree, and not asked again. If the AI
+      // cannot tell, or there is too little to tell from, the chat goes on as
+      // general for this message.
+      const tree = useTreeStore.getState().trees[treeId];
+      if (tree && !getContentDomain(tree)) {
+        const domainText = getContentDomainText(tree, messages, text);
+        const detected = domainText
+          ? await classifyContentDomain(domainText)
+          : null;
+        if (abortController.signal.aborted) {
+          return;
+        }
+        if (detected) {
+          useTreeStore.getState().setContentDomain(treeId, detected);
+        }
+      }
+      const turnContentDomain = getContentDomainForAI(
+        useTreeStore.getState().trees[treeId],
+      );
+      let model;
+      let searchModel;
+      try {
+        model = getChatModel(chat, turnContentDomain);
+        searchModel = getSearchModel(turnContentDomain);
+      } catch (error) {
+        setInput(text);
+        setFailure(error instanceof Error ? error.message : String(error));
+        return;
+      }
       await sendChatMessage({
         treeId,
         text,
@@ -214,6 +258,7 @@ export function Chat() {
   };
 
   const suggestions = getSuggestions(
+    contentDomain ?? "general",
     intro,
     selectionName !== null,
     chat?.source !== undefined,
@@ -343,7 +388,8 @@ export function Chat() {
               // NOTE: not while a tree is being generated, when the tree is
               // still empty
               intro.nodes === 0 && pending?.generation === undefined
-                ? "Describe your case to generate a tree"
+                ? CONTENT_DOMAIN_TEXT[contentDomain ?? "general"]
+                    .emptyTreePlaceholder
                 : "Ask about your tree"
             }
             rows={2}

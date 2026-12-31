@@ -6,7 +6,7 @@ Construct a decision tree in JSON, matching the response schema, from the lawsui
 
 <!-- TODO: consider how to model cases that have already happened... use counter-factuals? -->
 
-<!-- TODO: consider allowing and instructing on use of Decision nodes. would they be worth the trouble for AI? -->
+<!-- TODO: decision nodes for a legal tree, as a general tree has, see generate-prompt-general.md and getAITreeJsonSchema. Not only a decision at the root between a settlement and a trial, which the rule below leaves out on purpose, but choices that a party makes along the way, once it knows more: whether to hire an expert witness, to file a motion for summary judgment, to appeal a verdict, or to add a claim. Each needs its cost, and an outcome that differs with it, like the chance of winning with and without the expert. Until then, aiTreeJsonSchema has no field for one, and convertAIStructureToDecisionTree makes none in a legal tree. -->
 
 Do not include mediation or settlement as possible branches or nodes. The point of a decision tree is to estimate the value of a case in the absence of a negotiated settlement. When the possibility of a mediation is mentioned, just skip over it as if it happened but failed.
 

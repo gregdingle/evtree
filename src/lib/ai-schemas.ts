@@ -1,6 +1,7 @@
-import { omit } from "es-toolkit";
+import { cloneDeep, omit } from "es-toolkit";
 import z from "zod";
 
+import type { ContentDomain } from "./content-domain";
 import { CURRENCIES, CurrencyCode } from "./currency";
 import { PROBABILITY_SUM_TOLERANCE } from "./expectedValue";
 
@@ -69,6 +70,16 @@ const AINodeSchema = z.object({
     .nullable()
     .describe(
       "Probability estimate of the branch from the parent to this node occurring, between 0 and 1. Null for the root node only.",
+    ),
+  // NOTE: only in the schema that is sent for a general tree, see
+  // getAITreeJsonSchema. A legal tree has chance and terminal nodes only, see
+  // the TODO on decision nodes in generate-prompt.md. Optional, so that a
+  // legal tree, which has no such field, is checked the same way.
+  decision: z
+    .boolean()
+    .optional()
+    .describe(
+      "True for a decision node: a choice that the person or organization of the tree makes, whose branches are its options. False for an uncertain event or a terminal node.",
     ),
   question: z
     .string()
@@ -159,6 +170,11 @@ export const AITreeSchema = z
       );
     }
 
+    // NOTE: the branches of a decision node are options, which have no
+    // probability, see AINodeSchema
+    const decisionIds = new Set(
+      nodes.filter((node) => node.decision).map((node) => node.id),
+    );
     const children: Record<string, AINode[]> = {};
     nodes.forEach((node) => {
       if (node.parentId === null) {
@@ -169,7 +185,11 @@ export const AITreeSchema = z
       }
       (children[node.parentId] ??= []).push(node);
 
-      if (
+      if (decisionIds.has(node.parentId)) {
+        if (node.label === null || node.reason === null) {
+          addIssue(`Node ${node.id} must have a label and reason`);
+        }
+      } else if (
         node.label === null ||
         node.reason === null ||
         node.probability === null
@@ -199,6 +219,12 @@ export const AITreeSchema = z
 
     nodes.forEach((node) => {
       const childNodes = children[node.id];
+      if (node.decision) {
+        if ((childNodes?.length ?? 0) < 2) {
+          addIssue(`Decision node ${node.id} must have at least two options`);
+        }
+        return;
+      }
       if (!childNodes) {
         if (node.value === null) {
           addIssue(`Terminal node ${node.id} must have a value`);
@@ -221,11 +247,103 @@ export const AITreeSchema = z
 export type AITree = z.infer<typeof AITreeSchema>;
 
 /**
- * JSON Schema for structured output of the AI, generated from AITreeSchema.
+ * JSON Schema for structured output of the AI, generated from AITreeSchema,
+ * for a legal tree. See getAITreeJsonSchema for a general one.
  *
  * NOTE: unsupported keywords like minLength are ignored by the model. The
  * rules across nodes, like probabilities summing to 1, can't be expressed, so
  * the output is still checked with AITreeSchema.parse. "$schema" is omitted
  * because it isn't part of the schema Gemini uses.
+ *
+ * NOTE: without the field for a decision node, which a legal tree does not
+ * have yet, see the TODO on decision nodes in generate-prompt.md
  */
-export const aiTreeJsonSchema = omit(z.toJSONSchema(AITreeSchema), ["$schema"]);
+const fullAITreeJsonSchema = omit(z.toJSONSchema(AITreeSchema), ["$schema"]);
+
+type JsonSchemaNode = {
+  description?: string;
+  anyOf?: { description?: string }[];
+};
+
+/** The properties of a node in a JSON schema of the tree, to change */
+function getNodeSchema(schema: object): {
+  properties: Record<string, JsonSchemaNode>;
+  required?: string[];
+} {
+  return (
+    schema as {
+      properties: Record<string, { items?: unknown }>;
+    }
+  ).properties["nodes"]!.items as ReturnType<typeof getNodeSchema>;
+}
+
+export const aiTreeJsonSchema = (() => {
+  const schema = cloneDeep(fullAITreeJsonSchema);
+  delete getNodeSchema(schema).properties["decision"];
+  return schema;
+})();
+
+/**
+ * The descriptions of the fields that are in legal terms in AITreeSchema, in
+ * general terms, for a tree that is not legal, see content-domain.ts.
+ *
+ * NOTE: AITreeSchema keeps the legal descriptions, which were tuned with the
+ * prompt of the legal generation, and checks the output either way. Only the
+ * schema that is sent to the AI differs.
+ */
+const GENERAL_DESCRIPTIONS = {
+  currency:
+    "The currency of the amounts in the description. Where a symbol is shared by several currencies, choose by the country of the situation. Null if the description has no amounts or does not indicate a currency.",
+  issues:
+    "Every uncertain event that the outcome depends on, in the order that they will be resolved. State each as a question followed by its possible outcomes.",
+  label:
+    "User-facing label for the branch from the parent to this node, in 32 characters or less. Null for the root node only.",
+  labelValue:
+    'The outcome, as what happened, so that it reads without the question, such as "Fits needs". Try for 32 characters or less.',
+  question:
+    'The uncertain event that is resolved at this node, as a short question, such as "Will demand exceed the forecast?", or for a decision node, the choice, such as "Buy or build?". The branches to the child nodes are its possible outcomes, or its options. Null for a terminal node.',
+  value:
+    "The terminal value of a node, as an amount in the currency of the description. Only a terminal node that has no child nodes should have a value. This represents the gain or loss at the end of the path.",
+  cost: "The expected cost, as an amount in the currency of the description, that is incurred once this node is reached, whatever happens after it. For example: the price of a product, or the cost of a study. The root node can have a cost, for a cost that is incurred on every path. Leave as null if unknown or negligible. Do not include money already spent.",
+  reason:
+    "For a branch of an uncertain event, the reason for its probability estimate. For a branch of a decision node, what the option is and the strongest point for choosing it. Null for the root node only.",
+  probability:
+    "Probability estimate of the branch from the parent to this node occurring, between 0 and 1. Null for the root node, and for a branch of a decision node, which is an option and not an event.",
+} as const;
+
+/** Returns the JSON schema of the output of the AI, for what a tree is about */
+export function getAITreeJsonSchema(
+  contentDomain: ContentDomain,
+): typeof aiTreeJsonSchema {
+  if (contentDomain === "legal") {
+    return aiTreeJsonSchema;
+  }
+  const schema = cloneDeep(fullAITreeJsonSchema);
+  const nodeSchema = getNodeSchema(schema);
+  const nodeProperties = nodeSchema.properties;
+  // NOTE: required, so that the AI says of every node whether it is a choice
+  nodeSchema.required = [...(nodeSchema.required ?? []), "decision"];
+  // NOTE: the label has the description of aiLabelSchema too, inside of its
+  // anyOf with null, with an example that is legal
+  nodeProperties["label"]!.anyOf?.forEach((option) => {
+    if (option.description) {
+      option.description = GENERAL_DESCRIPTIONS.labelValue;
+    }
+  });
+  const treeProperties = (
+    schema as { properties: Record<string, JsonSchemaNode> }
+  ).properties;
+  treeProperties["currency"]!.description = GENERAL_DESCRIPTIONS.currency;
+  treeProperties["issues"]!.description = GENERAL_DESCRIPTIONS.issues;
+  for (const key of [
+    "label",
+    "reason",
+    "probability",
+    "question",
+    "value",
+    "cost",
+  ] as const) {
+    nodeProperties[key]!.description = GENERAL_DESCRIPTIONS[key];
+  }
+  return schema;
+}

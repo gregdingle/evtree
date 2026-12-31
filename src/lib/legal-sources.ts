@@ -21,8 +21,10 @@
  * - primary: a court, a legislature or a government, which publishes the law
  * - reference: a site that is known for republishing the law as it is
  * - other: anything else, like the blog of a law firm
+ * - web: a page of a search of the web for a tree that is not legal, which
+ *   is not sorted by this list, see content-domain.ts
  */
-export type SourceKind = "primary" | "reference" | "other";
+export type SourceKind = "primary" | "reference" | "other" | "web";
 
 // NOTE: each is matched as the whole domain or as the end of it after a dot,
 // so "gov" matches "courts.ca.gov" and not "gov.example.com"
@@ -105,5 +107,8 @@ export function getSourceKind(domain: string | undefined): SourceKind {
 
 /** Whether a reason in a tree may cite a source of this kind */
 export function isCitable(kind: SourceKind): boolean {
+  // NOTE: "web" too, because a general tree has no list of sources to hold
+  // a reason to, see the TODO in content-domain.ts. Its footnote still says
+  // "not checked", see SOURCE_SEARCH in ai-convert.ts.
   return kind !== "other";
 }

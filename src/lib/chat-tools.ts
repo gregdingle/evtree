@@ -12,6 +12,7 @@ import {
 } from "./ai-convert";
 import { aiLabelSchema } from "./ai-schemas";
 import type { ChatSearchSource } from "./chat-search";
+import type { ContentDomain } from "./content-domain";
 import { PROBABILITY_SUM_TOLERANCE } from "./expectedValue";
 import { isCitable } from "./legal-sources";
 import { collectSubtreeNodeIds, getNodeToIncomingEdgeMap } from "./maps";
@@ -94,6 +95,11 @@ export interface ChatToolContext {
    * reason that rests on one, see chat-search.ts
    */
   sources?: Record<string, Pick<ChatSearchSource, "domain" | "kind">>;
+  /**
+   * What the tree is about, for the words of the footnote of a reason, see
+   * SOURCE_FOOTNOTES. Legal if not given.
+   */
+  contentDomain?: ContentDomain;
 }
 
 /** The operations of the tree store that making an edit of a tool takes */
@@ -183,7 +189,7 @@ const quoteSchema = z
   .string()
   .optional()
   .describe(
-    "The few words of the case description that the reason rests on, copied exactly. Leave out when the point of the reason is not in the case description.",
+    "The few words of the description that the tree was generated from that the reason rests on, copied exactly. Leave out when the point of the reason is not in that description.",
   );
 
 const sourceIdSchema = z
@@ -293,6 +299,12 @@ function validateBranches(
   branches: { id: string; probability: number }[],
   { without, extra = 0 }: { without?: string; extra?: number } = {},
 ): string | null {
+  // NOTE: the options of a decision node have no probability, see AIRow
+  // TODO: tools to add or delete an option of a decision node, which take no
+  // probabilities. Until then the user does it by hand.
+  if (lookup.rows[parentId]?.decision) {
+    return `Row ${parentId} is a decision of the user, and its options have no probability. Adding or deleting one of its options is not possible here. Tell the user to do it in the tree.`;
+  }
   const rows = lookup.children(parentId).filter((row) => row.id !== without);
   const ids = branches.map((branch) => branch.id);
   const unknown = ids.find((id) => !rows.some((row) => row.id === id));
@@ -444,6 +456,7 @@ export const chatTools = [
             quote,
             lookup.context.sourceText,
             lookup.context.sources?.[sourceId ?? ""]?.domain,
+            lookup.context.contentDomain,
           ),
         }),
       };
@@ -587,6 +600,7 @@ export const chatTools = [
           args.quote,
           lookup.context.sourceText,
           lookup.context.sources?.[args.sourceId ?? ""]?.domain,
+          lookup.context.contentDomain,
         ),
       };
       applyBranches(tree, lookup, args.branches);

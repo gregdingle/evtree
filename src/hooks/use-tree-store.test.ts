@@ -511,3 +511,42 @@ describe("the date of the last update of a tree", () => {
     expect(getTreeName()).toBe("edited");
   });
 });
+
+describe("what a tree is about", () => {
+  const getTree = () => useTreeStore.getState().trees["tree"]!;
+
+  beforeEach(() => {
+    useTreeStore.setState({
+      trees: {
+        tree: {
+          id: "tree",
+          name: "Tree",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+          nodes: {},
+          edges: {},
+        },
+      },
+      currentTreeId: "tree",
+    });
+    useTreeStore.temporal.getState().clear();
+  });
+
+  test("should be kept without an undo step or a new date, as it is no edit", () => {
+    useTreeStore.getState().setContentDomain("tree", "legal");
+    expect(getTree().contentDomain).toBe("legal");
+    expect(getTree().updatedAt).toBe("2026-01-01T00:00:00.000Z");
+    expect(useTreeStore.temporal.getState().pastStates).toHaveLength(0);
+  });
+
+  test("should stay through an undo and a redo of an edit before it", () => {
+    useTreeStore.getState().updateTreeData({ name: "Renamed" });
+    useTreeStore.getState().setContentDomain("tree", "general");
+    undoTree();
+    expect(getTree().name).toBe("Tree");
+    expect(getTree().contentDomain).toBe("general");
+    redoTree();
+    expect(getTree().name).toBe("Renamed");
+    expect(getTree().contentDomain).toBe("general");
+  });
+});

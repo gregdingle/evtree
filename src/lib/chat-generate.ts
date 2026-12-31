@@ -11,6 +11,7 @@ import {
   getAIRowAliases,
 } from "./ai-convert";
 import { AITree } from "./ai-schemas";
+import type { ContentDomain } from "./content-domain";
 import { DecisionTree } from "./tree";
 
 /**
@@ -103,13 +104,14 @@ const generateArgs = z.object({});
 export const chatGenerateDeclaration = {
   name: GENERATE_TOOL_NAME,
   description:
-    "Generates the whole tree from what the user wrote, when the tree has no nodes and the user gave a case description. The description of the tree and all messages of the user are used as they are, including answers to your questions. Takes about a minute and a half.",
+    "Generates the whole tree from what the user wrote, when the tree has no nodes and the user gave a description of the case or situation. The description of the tree and all messages of the user are used as they are, including answers to your questions. Takes about a minute and a half.",
   parameters: omit(z.toJSONSchema(generateArgs), ["$schema"]),
 };
 
 /** What generates a tree, generateDecisionTree in ai.ts, which a test fakes */
 export type GenerateTree = (
   text: string,
+  contentDomain: ContentDomain,
   onProgress?: (progress: { status?: string; nodes?: number }) => void,
   signal?: AbortSignal,
 ) => Promise<AITree>;
@@ -183,7 +185,7 @@ export function checkChatGeneration(
     return "The tree has nodes already. A tree is generated only into an empty tree. Tell the user to use Create for a new tree.";
   }
   if (text.trim().length < MIN_CASE_DESCRIPTION_LENGTH) {
-    return "What the user wrote, in the description of the tree and in the chat, is too short to be a case description. Ask the user to paste the case description.";
+    return "What the user wrote, in the description of the tree and in the chat, is too short to be a description of the case or situation. Ask the user to paste or write one.";
   }
   return null;
 }
@@ -201,6 +203,8 @@ export function startChatGeneration(): ChatGeneration {
  *
  * @param description - The text that is kept as the case description, and
  * the input that the tree is generated from, see getCaseDescription
+ * @param contentDomain - What the tree is about, which picks the prompt of the
+ * generation and is kept with the tree, see content-domain.ts
  *
  * Nothing is thrown, except when the generation is stopped by the signal.
  *
@@ -212,6 +216,7 @@ export async function runChatGeneration(
   store: ChatGenerationStore,
   tree: DecisionTree,
   { text, input }: { text: string; input: string },
+  contentDomain: ContentDomain,
   generation: ChatGeneration,
   onProgress?: (generation: ChatGeneration) => void,
   signal?: AbortSignal,
@@ -228,6 +233,7 @@ export async function runChatGeneration(
   try {
     aiTree = await generateTree(
       input.trim(),
+      contentDomain,
       ({ status, nodes }) =>
         onProgress?.({
           ...generation,
@@ -250,7 +256,12 @@ export async function runChatGeneration(
     };
   }
 
-  const generated = convertAIStructureToDecisionTree(aiTree, tree.name, source);
+  const generated = convertAIStructureToDecisionTree(
+    aiTree,
+    tree.name,
+    source,
+    contentDomain,
+  );
   const openQuestions = aiTree.openQuestions.slice(0, MAX_OPEN_QUESTIONS);
   store.editCurrentTree((draft) => {
     // NOTE: added to what is there, which can only be notes and arrows
@@ -259,6 +270,7 @@ export async function runChatGeneration(
     draft.description ||= generated.description;
     draft.currency ??= generated.currency;
     draft.rounding ??= generated.rounding;
+    draft.contentDomain = contentDomain;
   }, `chat:${GENERATE_TOOL_NAME}`);
   store.keep(source, aiTree.issues, openQuestions);
 

@@ -3,7 +3,9 @@ import {
   ChatSearch,
   SearchModel,
   chatSearchDeclaration,
+  generalChatSearchDeclaration,
   getChatSearchText,
+  getSearchContentDomain,
   parseChatSearchArgs,
   runChatSearch,
   startChatSearch,
@@ -120,6 +122,7 @@ describe("runChatSearch", () => {
     expect(search).toEqual({
       id: "id",
       ...args,
+      contentDomain: "legal",
       status: "found",
       answer: "10 percent. Under section 3289.",
       // NOTE: the ids are in the order that the search gave the pages
@@ -240,6 +243,59 @@ describe("getChatSearchText", () => {
     };
     expect(getChatSearchText(search)).toBe(
       `- Searched for "${args.question}" (California): 10 percent. Sources: s1 justia.com (reference).`,
+    );
+  });
+});
+
+describe("the search of a general tree", () => {
+  const question = "What share of software projects fail?";
+
+  test("should be declared with a question and no jurisdiction", () => {
+    expect(generalChatSearchDeclaration.name).toBe("search_web");
+    expect(generalChatSearchDeclaration.parameters).toMatchObject({
+      type: "object",
+      required: ["question"],
+    });
+    expect(
+      Object.keys(
+        (generalChatSearchDeclaration.parameters as { properties: object })
+          .properties,
+      ),
+    ).toEqual(["question"]);
+  });
+
+  test("should tell the two searches apart by name", () => {
+    expect(getSearchContentDomain("search_law")).toBe("legal");
+    expect(getSearchContentDomain("search_web")).toBe("general");
+    expect(getSearchContentDomain("set_probabilities")).toBeNull();
+  });
+
+  test("should take a question without a jurisdiction", () => {
+    expect(parseChatSearchArgs({ question }, "general")).toEqual({
+      args: { question },
+    });
+    expect(parseChatSearchArgs({ question }, "legal").error).toBeDefined();
+  });
+
+  test("should search without a jurisdiction, and let any source be cited", async () => {
+    const { model, requests } = fakeSearchModel("About half.", {
+      groundingChunks: [chunk("ezel.ai"), chunk("courts.ca.gov")],
+      searchEntryPoint: { renderedContent: SUGGESTIONS },
+    });
+    const { search, response } = await runChatSearch(
+      model,
+      startChatSearch({ question }, "general"),
+      1,
+    );
+    expect(JSON.stringify(requests[0])).toContain(`Question: ${question}`);
+    expect(JSON.stringify(requests[0])).not.toContain("Jurisdiction");
+    expect(search.contentDomain).toBe("general");
+    expect(search.sources.map((source) => source.kind)).toEqual(["web", "web"]);
+    expect(
+      (response["sources"] as { citable: boolean }[]).map((s) => s.citable),
+    ).toEqual([true, true]);
+    expect(getChatSearchText(search)).toBe(
+      `- Searched for "${question}": About half. Sources: s1 ezel.ai (web), s2 courts.ca.gov (web).`,
     );
   });
 });

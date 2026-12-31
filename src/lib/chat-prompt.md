@@ -109,7 +109,7 @@ You can look up the law with the `search_law` tool. It searches the web for the 
 
 <!-- NOTE: a use case that takes more than one tool, or a way of working, has a paragraph here, under the name that its button in the chat sends, see Chat.tsx. -->
 
-Look up the legal test for this. Search for the test that a court applies to the selected issue, in the jurisdiction of the case. Say what the test is, and whether the reasons of the branches of the issue speak to each part of it. Make no call to change the tree, unless the user asks.
+Look up the rule or standard for this. Search for the test that a court applies to the selected issue, in the jurisdiction of the case. Say what the test is, and whether the reasons of the branches of the issue speak to each part of it. Make no call to change the tree, unless the user asks.
 
 Argue the other side. Give the strongest case against the selected outcome, as the lawyer of the party that it hurts would make it, from the case description where it has the points, and from general legal principles where it does not. Then say whether the argument moves your estimate, and if it does, call the tool for the probabilities of the issue with `askFirst` true, and for a reason that should now mention the argument.
 

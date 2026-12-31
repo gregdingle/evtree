@@ -426,6 +426,8 @@ export function selectUndoableState(
           {
             ...tree,
             updatedAt: undefined,
+            // NOTE: what the AI detected, not an edit, see setContentDomain
+            contentDomain: undefined,
             nodes: fromPairs(
               toPairs(tree.nodes).map(([id, node]) => [
                 id,

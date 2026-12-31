@@ -25,6 +25,7 @@ import {
   AIGenerationError,
   type AIGenerationProgress,
   EXTRACTABLE_FILE_TYPES,
+  classifyContentDomain,
   convertAIStructureToDecisionTree,
   extractTextFromFile,
   formatElapsed,
@@ -136,8 +137,18 @@ export function CreateDialog({
     abortControllerRef.current = abortController;
 
     try {
+      // NOTE: what the text is about picks the prompt of the generation, see
+      // content-domain.ts. If the AI cannot tell, the tree is general, which
+      // assumes nothing.
+      setAiProgress({ phase: "classifying" });
+      const contentDomain =
+        (await classifyContentDomain(aiInputText)) ?? "general";
+      if (abortController.signal.aborted) {
+        return;
+      }
       const aiTreeStructure = await generateDecisionTree(
         aiInputText.trim(),
+        contentDomain,
         setAiProgress,
         abortController.signal,
       );
@@ -149,6 +160,7 @@ export function CreateDialog({
         // NOTE: the whole text, to check the quotes of the AI against, and
         // the file to name in the description of the tree
         { text: aiInputText, fileName: aiSourceFileName ?? undefined },
+        contentDomain,
       );
 
       // Sanity check
@@ -227,6 +239,8 @@ export function CreateDialog({
 
   function getAiStatusText(progress?: AIGenerationProgress): string {
     switch (progress?.phase) {
+      case "classifying":
+        return "Reading the description";
       case "thinking":
         return progress.status ?? "Thinking";
       case "writing":

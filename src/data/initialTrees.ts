@@ -1,6 +1,7 @@
 import bathtubTreeData from "@/data/demo-bathtub-tree.json";
 import demoHelloWorldTreeData from "@/data/demo-hello-world-tree.json";
 import demoSexualTreeData from "@/data/demo-sexual-tree.json";
+import demoSoftwareTreeData from "@/data/demo-software-tree.json";
 import haplessHarvestTreeData from "@/data/reference/hapless-harvest-defense-with-costs-tree.json";
 import { DecisionTree } from "@/lib/tree";
 
@@ -9,6 +10,9 @@ import { DecisionTree } from "@/lib/tree";
 const initialTrees: Record<string, DecisionTree> = {
   [demoHelloWorldTreeData.id]:
     demoHelloWorldTreeData as unknown as DecisionTree,
+  // NOTE: the one tree that is not legal, see content-domain.ts. Its
+  // updatedAt puts it second, after the Hello World tree.
+  [demoSoftwareTreeData.id]: demoSoftwareTreeData as unknown as DecisionTree,
   [demoSexualTreeData.id]: demoSexualTreeData as unknown as DecisionTree,
   [bathtubTreeData.id]: bathtubTreeData as unknown as DecisionTree,
   // NOTE: one of the reference trees, see reference-trees.test.ts. It is the

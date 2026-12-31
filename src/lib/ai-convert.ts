@@ -1,6 +1,7 @@
 import { groupBy, sumBy } from "es-toolkit";
 
 import { AINode, AITree } from "./ai-schemas";
+import type { ContentDomain } from "./content-domain";
 import { AppEdge, createEdge } from "./edge";
 import { normalizeExpression, safeEvalExpr } from "./expectedValue";
 import {
@@ -23,6 +24,14 @@ function getExpectedSize(aiNode: AINode, children: AIChildren): number {
   const childNodes = children[aiNode.id];
   if (!childNodes) {
     return Math.abs(aiNode.value ?? 0);
+  }
+  // NOTE: the options of a decision node have no probability. The largest
+  // option stands for the decision, as the best one does in its expected
+  // value.
+  if (aiNode.decision) {
+    return Math.max(
+      ...childNodes.map((child) => getExpectedSize(child, children)),
+    );
   }
   return sumBy(
     childNodes,
@@ -90,10 +99,33 @@ function getBranchPlaces(children: AIChildren): Record<string, number> {
   return places;
 }
 
-export const SOURCE_DESCRIPTION = "From the case description:";
-export const SOURCE_NOT_FOUND =
-  "Quoted by AI, but not found in the case description:";
-export const SOURCE_AI = "Suggested by AI, not in the case description.";
+/**
+ * The footnotes of a reason, in the words of what the tree is about: "case
+ * description" for a legal tree, and "description" for others, see
+ * content-domain.ts.
+ *
+ * NOTE: they are written into the tree, so a tree keeps the words that it was
+ * made with, and splitReasonSource knows the footnotes of both.
+ */
+export const SOURCE_FOOTNOTES = {
+  legal: {
+    description: "From the case description:",
+    notFound: "Quoted by AI, but not found in the case description:",
+    ai: "Suggested by AI, not in the case description.",
+  },
+  general: {
+    description: "From the description:",
+    notFound: "Quoted by AI, but not found in the description:",
+    ai: "Suggested by AI, not in the description.",
+  },
+} as const satisfies Record<
+  ContentDomain,
+  Record<"description" | "notFound" | "ai", string>
+>;
+
+export const SOURCE_DESCRIPTION = SOURCE_FOOTNOTES.legal.description;
+export const SOURCE_NOT_FOUND = SOURCE_FOOTNOTES.legal.notFound;
+export const SOURCE_AI = SOURCE_FOOTNOTES.legal.ai;
 // NOTE: followed by the domain of the site, like "law.cornell.edu". "Not
 // checked", because only the site is known, by the list in legal-sources.ts,
 // and not that the page says what the reason says.
@@ -214,13 +246,17 @@ export function isQuoteInText(quote: string, text: string): boolean {
  *
  * @param searchDomain - The site that the point comes from, for a reason of
  * the chat with AI that rests on a search, see chat-search.ts
+ * @param contentDomain - What the tree is about, for the words of the
+ * footnote, see SOURCE_FOOTNOTES
  */
 export function getReasonWithSource(
   reason: string | null | undefined,
   quote: string | null | undefined,
   sourceText: string | undefined,
   searchDomain?: string,
+  contentDomain: ContentDomain = "legal",
 ): string {
+  const footnotes = SOURCE_FOOTNOTES[contentDomain];
   reason = reason || "";
   if (reason && searchDomain) {
     return `${reason}\n\n${SOURCE_SEARCH} ${searchDomain}`;
@@ -232,11 +268,11 @@ export function getReasonWithSource(
   }
   quote = quote?.trim().replace(/^["\u201c]+|["\u201d]+$/g, "");
   if (!quote) {
-    return `${reason}\n\n${SOURCE_AI}`;
+    return `${reason}\n\n${footnotes.ai}`;
   }
   return isQuoteInText(quote, sourceText)
-    ? `${reason}\n\n${SOURCE_DESCRIPTION} "${quote}"`
-    : `${reason}\n\n${SOURCE_NOT_FOUND} "${quote}"`;
+    ? `${reason}\n\n${footnotes.description} "${quote}"`
+    : `${reason}\n\n${footnotes.notFound} "${quote}"`;
 }
 
 /**
@@ -266,7 +302,8 @@ export function splitReasonSource(description: string | undefined): {
   const index = text.lastIndexOf("\n\n");
   const footnote = index === -1 ? "" : text.slice(index + 2);
   const reason = text.slice(0, Math.max(index, 0));
-  if (footnote === SOURCE_AI) {
+  const footnotes = Object.values(SOURCE_FOOTNOTES);
+  if (footnotes.some((footnoteText) => footnote === footnoteText.ai)) {
     return { reason, quote: null, source: "ai" };
   }
   if (footnote.startsWith(`${SOURCE_SEARCH} `)) {
@@ -277,10 +314,13 @@ export function splitReasonSource(description: string | undefined): {
       searchDomain: footnote.slice(SOURCE_SEARCH.length + 1),
     };
   }
-  for (const [prefix, source] of [
-    [SOURCE_DESCRIPTION, "description"],
-    [SOURCE_NOT_FOUND, "notFound"],
-  ] as const) {
+  for (const [prefix, source] of footnotes.flatMap(
+    (footnoteText) =>
+      [
+        [footnoteText.description, "description"],
+        [footnoteText.notFound, "notFound"],
+      ] as const,
+  )) {
     const match = footnote.startsWith(`${prefix} "`) && footnote.endsWith('"');
     if (match) {
       return {
@@ -344,11 +384,14 @@ export function getAITreeDescription(
  * says what it was made from, see getAITreeDescription, and every reason gets
  * a footnote, from checking its quote against the text, see
  * getReasonWithSource.
+ * @param contentDomain - What the tree is about, which the tree keeps, see
+ * content-domain.ts
  */
 export function convertAIStructureToDecisionTree(
   aiTree: AITree,
   name: string,
-  source?: AISource,
+  source: AISource | undefined,
+  contentDomain: ContentDomain,
 ): DecisionTree {
   const sourceText = source?.text;
   const description = getAITreeDescription(aiTree, source);
@@ -357,22 +400,27 @@ export function convertAIStructureToDecisionTree(
     (aiNode) => aiNode.parentId!,
   );
   const branchPlaces = getBranchPlaces(children);
+  // NOTE: a decision node only in a general tree, as asked for by its schema,
+  // see getAITreeJsonSchema. A legal tree has none yet, see the TODO on
+  // decision nodes in generate-prompt.md.
+  const isDecision = (aiNode: AINode | undefined) =>
+    contentDomain === "general" && aiNode?.decision === true;
+  const byId = Object.fromEntries(aiTree.nodes.map((n) => [n.id, n]));
 
   // NOTE: nodes get new ids, so keep a map from the ids that the AI gave them
   const nodeIds: Record<string, string> = {};
   const nodes: Record<string, AppNode> = {};
   aiTree.nodes.forEach((aiNode) => {
-    // Determine node type based on whether it has child nodes
-    // TODO: consider adding decision nodes to the prompt and AI schemas, for
-    // choices that a party makes itself, such as filing a motion. The prompt
-    // currently only asks for chance and terminal nodes.
-    // TODO: we shouldn't really define decision nodes this way... either
-    // exclude decision node, or else modify the prompt and AI schemas to return
-    // decision nodes
+    // Determine node type: a decision node where the AI said so, and
+    // otherwise by whether it has child nodes
+    // TODO: a node with one child is made a decision node, as a node that
+    // decides nothing. Consider a chance node, or leaving the node out.
     const childCount = children[aiNode.id]?.length ?? 0;
     let nodeType: "decision" | "chance" | "terminal";
     if (childCount === 0) {
       nodeType = "terminal";
+    } else if (isDecision(aiNode)) {
+      nodeType = "decision";
     } else if (childCount === 1) {
       nodeType = "decision";
     } else {
@@ -416,12 +464,17 @@ export function convertAIStructureToDecisionTree(
       false,
       {
         label: aiNode.label || "",
-        // NOTE: convert to string which will be converted back to number internally
-        probabilityExpr: aiNode.probability?.toString() || undefined,
+        // NOTE: convert to string which will be converted back to number internally.
+        // An option of a decision node has no probability.
+        probabilityExpr: isDecision(byId[aiNode.parentId])
+          ? undefined
+          : aiNode.probability?.toString() || undefined,
         description: getReasonWithSource(
           aiNode.reason,
           aiNode.quote,
           sourceText,
+          undefined,
+          contentDomain,
         ),
       },
     );
@@ -430,6 +483,7 @@ export function convertAIStructureToDecisionTree(
 
   return {
     ...createTree(name, description, nodes, edges),
+    contentDomain,
     currency: aiTree.currency ?? undefined,
     // NOTE: rounding is a convention of the country more than of the case, so
     // it follows from the currency: "bn" for pounds, and "B" otherwise
@@ -560,6 +614,11 @@ export function convertDecisionTreeToAIRows(
         question: hasChildren[nodeId]?.length
           ? node.data.description || null
           : null,
+        // NOTE: so that the AI of the chat knows a choice from an event, and
+        // why its branches have no probability. A decision node with one
+        // branch chooses nothing, see convertAIStructureToDecisionTree.
+        ...(node.type === "decision" &&
+          (hasChildren[nodeId]?.length ?? 0) > 1 && { decision: true }),
         value: getRowAmount(node.data.valueExpr),
         cost: getRowAmount(node.data.costExpr),
       };

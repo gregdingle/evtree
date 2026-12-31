@@ -1,5 +1,6 @@
 import { nanoid } from "nanoid";
 
+import type { ContentDomain } from "./content-domain";
 import { CurrencyCode } from "./currency";
 import { AppEdge } from "./edge";
 import { LabelSize } from "./label-size";
@@ -22,6 +23,11 @@ export interface DecisionTree {
   terminalValueDisplay?: "outcome" | "net";
   /** The size of the text on the canvas, DEFAULT_LABEL_SIZE if not set */
   labelSize?: LabelSize;
+  /**
+   * What the tree is about, which decides how the AI works on it. Not set
+   * until the AI has detected it, see content-domain.ts.
+   */
+  contentDomain?: ContentDomain;
 }
 
 export type DecisionTreeUpdatableProperties = Partial<

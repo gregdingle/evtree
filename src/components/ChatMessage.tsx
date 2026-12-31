@@ -4,6 +4,11 @@ import { ChatEdit, ChatMessage as Message } from "@/hooks/use-chat-store";
 import { useTreeStore } from "@/hooks/use-tree-store";
 import type { ChatGeneration } from "@/lib/chat-generate";
 import type { ChatSearch } from "@/lib/chat-search";
+import {
+  CONTENT_DOMAIN_TEXT,
+  getContentDomainForAI,
+} from "@/lib/content-domain";
+import { selectCurrentTree } from "@/lib/selectors";
 
 const linkButton =
   "bluelink cursor-pointer font-semibold disabled:cursor-not-allowed disabled:opacity-50";
@@ -89,11 +94,23 @@ function ChatEditLine({ edit, onAccept, onReject }: ChatEditLineProps) {
   );
 }
 
+// NOTE: only for a search of the law. A search of the web for a general tree
+// has no list of sources to sort by, see GENERAL_SEARCH_TOOL_NAME in
+// chat-search.ts, so its sources have no label.
 const SOURCE_KIND_TEXT = {
   primary: "court or government",
   reference: "legal reference",
   other: "not citable",
+  web: "",
 } as const;
+
+/** The words of the chat for what the current tree is about */
+function useContentDomainText() {
+  return useTreeStore(
+    (state) =>
+      CONTENT_DOMAIN_TEXT[getContentDomainForAI(selectCurrentTree(state))],
+  );
+}
 
 /**
  * A search of the web by the AI: the question that was sent, and the pages
@@ -127,7 +144,8 @@ function ChatSearchLine({ search }: { search: ChatSearch }) {
   return (
     <div className="my-2 rounded-md border border-gray-300 p-2 text-base dark:border-gray-600">
       <div className="text-sm text-gray-500">
-        Searched the web · {search.jurisdiction}
+        Searched the web
+        {search.jurisdiction && ` · ${search.jurisdiction}`}
       </div>
       <div className="select-text">{search.question}</div>
       {search.status === "searching" ? (
@@ -145,10 +163,13 @@ function ChatSearchLine({ search }: { search: ChatSearch }) {
           <ul className="text-sm">
             {search.sources.map((source) => (
               <li key={source.id}>
-                {link(source)}{" "}
-                <span className="text-gray-500">
-                  {SOURCE_KIND_TEXT[source.kind]}
-                </span>
+                {link(source)}
+                {SOURCE_KIND_TEXT[source.kind] && (
+                  <span className="text-gray-500">
+                    {" "}
+                    {SOURCE_KIND_TEXT[source.kind]}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -188,13 +209,13 @@ function ChatSearchLine({ search }: { search: ChatSearch }) {
  * the Create dialog are, see Chat.tsx.
  */
 function ChatGenerationLine({ generation }: { generation: ChatGeneration }) {
+  const { sourceName } = useContentDomainText();
   return (
     <div className="my-2 rounded-md border border-gray-300 p-2 text-base dark:border-gray-600">
       {generation.status === "running" ? (
         <>
           <div className="text-sm text-gray-500">
-            Generating a tree from the case description. Usually takes 1–3
-            minutes.
+            Generating a tree from the {sourceName}. Usually takes 1–3 minutes.
           </div>
           <div className="mt-1 text-sm text-gray-500">
             {generation.progress && ` ${generation.progress}`}
@@ -250,6 +271,7 @@ export function ChatMessage({
   onRetry,
 }: ChatMessageProps) {
   const { role, text, edits, searches, generation, error } = message;
+  const { sourceName } = useContentDomainText();
   const waiting = (edits ?? []).filter((edit) => edit.status === "waiting");
   return (
     <div
@@ -274,9 +296,7 @@ export function ChatMessage({
       a tree is generated from, see getCaseDescription and
       markCaseDescription */}
       {message.isCaseDescription && (
-        <div className="text-sm text-gray-500">
-          Part of the case description
-        </div>
+        <div className="text-sm text-gray-500">Part of the {sourceName}</div>
       )}
       {text && <div className="whitespace-pre-wrap select-text">{text}</div>}
       {edits?.map((edit) => (

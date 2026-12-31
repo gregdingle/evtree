@@ -1,5 +1,6 @@
 {
   "id": "tree-1",
+  "contentDomain": "legal",
   "name": "Hello World Tree",
   "description": "This is a demo tree that has all the various types of nodes arranged in a typical pattern",
   "createdAt": "2025-10-29T16:30:47.156Z",

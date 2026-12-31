@@ -3,6 +3,7 @@ import type { GenerativeModel } from "firebase/ai";
 import { nanoid } from "nanoid";
 import z from "zod";
 
+import type { ContentDomain } from "./content-domain";
 import { SourceKind, getSourceKind, isCitable } from "./legal-sources";
 
 /**
@@ -81,7 +82,14 @@ export interface ChatSearchSource {
 export interface ChatSearch {
   id: string;
   question: string;
-  jurisdiction: string;
+  /** Whose law the question is about. Only a search of the law has one. */
+  jurisdiction?: string;
+  /**
+   * Whether this was a search of the law, for a legal tree, or of the web,
+   * for others, see content-domain.ts. Not set on a search of the law from
+   * before there were the two.
+   */
+  contentDomain?: ContentDomain;
   /**
    * - searching: not back yet
    * - found: answered, with sources
@@ -110,6 +118,16 @@ const MAX_SUGGESTIONS_LENGTH = 20_000;
 
 export const SEARCH_TOOL_NAME = "search_law";
 
+/**
+ * The search of a tree that is not legal, see content-domain.ts: a plain
+ * search of the web, with no jurisdiction and no list of sources.
+ *
+ * TODO: a search of official sources for other domains than law, like
+ * medicine, finance or regulation, or of official sources in general, as
+ * legal-sources.ts is for law. See the TODO in content-domain.ts.
+ */
+export const GENERAL_SEARCH_TOOL_NAME = "search_web";
+
 const searchArgs = z.object({
   question: z
     .string()
@@ -127,7 +145,18 @@ const searchArgs = z.object({
     ),
 });
 
-export type ChatSearchArgs = z.infer<typeof searchArgs>;
+const generalSearchArgs = z.object({
+  question: z
+    .string()
+    .min(1)
+    .max(300)
+    .describe(
+      "One question in general terms, such as what a rule or a standard is, or what an amount, a rate or a period usually is. Without names or facts that could identify the user or the situation.",
+    ),
+});
+
+export type ChatSearchArgs =
+  z.infer<typeof searchArgs> | z.infer<typeof generalSearchArgs>;
 
 /** The search as a function declaration for the AI of the chat */
 export const chatSearchDeclaration = {
@@ -137,25 +166,49 @@ export const chatSearchDeclaration = {
   parameters: omit(z.toJSONSchema(searchArgs), ["$schema"]),
 };
 
+/** The search of a general tree as a function declaration for the AI */
+export const generalChatSearchDeclaration = {
+  name: GENERAL_SEARCH_TOOL_NAME,
+  description:
+    "Searches the web for the answer to one question, and returns the answer with its sources. The answer is not checked.",
+  parameters: omit(z.toJSONSchema(generalSearchArgs), ["$schema"]),
+};
+
+/** Returns what a call of a search is a search of, by its name, or null */
+export function getSearchContentDomain(name: string): ContentDomain | null {
+  return name === SEARCH_TOOL_NAME
+    ? "legal"
+    : name === GENERAL_SEARCH_TOOL_NAME
+      ? "general"
+      : null;
+}
+
 /** The part of the model of the AI that a search needs, which a test can fake */
 export type SearchModel = Pick<GenerativeModel, "generateContent">;
 
 /** Returns the arguments of a call of the search, or what is wrong with them */
 export function parseChatSearchArgs(
   args: unknown,
+  contentDomain: ContentDomain = "legal",
 ): { args: ChatSearchArgs; error?: undefined } | { error: string } {
   // NOTE: what the AI writes is checked like any other input
-  const parsed = searchArgs.safeParse(args);
+  const parsed = (
+    contentDomain === "legal" ? searchArgs : generalSearchArgs
+  ).safeParse(args);
   return parsed.success
     ? { args: parsed.data }
     : { error: z.prettifyError(parsed.error) };
 }
 
 /** Returns a search that has just been sent, to show while it runs */
-export function startChatSearch(args: ChatSearchArgs): ChatSearch {
+export function startChatSearch(
+  args: ChatSearchArgs,
+  contentDomain: ContentDomain = "legal",
+): ChatSearch {
   return {
     id: nanoid(12),
     ...args,
+    contentDomain,
     status: "searching",
     answer: "",
     sources: [],
@@ -188,7 +241,9 @@ export async function runChatSearch(
             parts: [
               {
                 type: "text",
-                text: `Jurisdiction: ${search.jurisdiction}\nQuestion: ${search.question}`,
+                text: search.jurisdiction
+                  ? `Jurisdiction: ${search.jurisdiction}\nQuestion: ${search.question}`
+                  : `Question: ${search.question}`,
               },
             ],
           },
@@ -232,12 +287,22 @@ export async function runChatSearch(
       id: `s${nextSourceNumber + sources.length}`,
       domain: (domain || title)!.toLowerCase().replace(/^www\./, ""),
       uri,
-      kind: getSourceKind(domain || title),
+      // NOTE: a search of the web is not sorted by the list of sources of
+      // law, see the TODO at GENERAL_SEARCH_TOOL_NAME
+      kind:
+        search.contentDomain === "general"
+          ? "web"
+          : getSourceKind(domain || title),
       supports: supports[index] ?? [],
     });
   });
   // NOTE: the sources of law first, which is the order that they are shown in
-  const rank = { primary: 0, reference: 1, other: 2 };
+  const rank: Record<SourceKind, number> = {
+    primary: 0,
+    reference: 1,
+    web: 2,
+    other: 3,
+  };
   sources.sort((a, b) => rank[a.kind] - rank[b.kind]);
 
   const html = metadata?.searchEntryPoint?.renderedContent;
@@ -286,5 +351,6 @@ export function getChatSearchText(search: ChatSearch): string {
   const sources = search.sources
     .map((source) => `${source.id} ${source.domain} (${source.kind})`)
     .join(", ");
-  return `- Searched for "${search.question}" (${search.jurisdiction}): ${search.answer}${sources ? ` Sources: ${sources}.` : ""}`;
+  const jurisdiction = search.jurisdiction ? ` (${search.jurisdiction})` : "";
+  return `- Searched for "${search.question}"${jurisdiction}: ${search.answer}${sources ? ` Sources: ${sources}.` : ""}`;
 }

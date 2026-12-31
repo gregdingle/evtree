@@ -69,6 +69,9 @@ export async function uploadTreeForSharing(
     nodes: keys(tree.nodes).length.toString(),
     edges: keys(tree.edges).length.toString(),
     variables: (tree.variables ?? []).length.toString(),
+    // NOTE: whether the tree is legal or general, or "" if not detected, see
+    // content-domain.ts. Says what kind of tree it is, and nothing of it.
+    contentDomain: tree.contentDomain ?? "",
   };
 
   await uploadBytes(storageRef, encrypted, {

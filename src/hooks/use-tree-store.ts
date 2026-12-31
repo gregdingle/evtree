@@ -24,6 +24,7 @@ import { createWithEqualityFn } from "zustand/traditional";
 import { shallow } from "zustand/vanilla/shallow";
 
 import initialTrees from "@/data/initialTrees";
+import type { ContentDomain } from "@/lib/content-domain";
 import { AppEdge, cloneEdge, createEdge } from "@/lib/edge";
 import { toComputeEdge } from "@/lib/expectedValue";
 import { arrangeSubtreeHelper } from "@/lib/layout";
@@ -76,6 +77,7 @@ export interface TreeStoreState {
   duplicateTree: (treeId: string, newName: string) => string;
   loadTree: (treeData: DecisionTree, replace: boolean) => string;
   updateTreeData: (treeData: DecisionTreeUpdatableProperties) => void;
+  setContentDomain: (treeId: string, contentDomain: ContentDomain) => void;
   replaceVariables: (
     variables: Array<Omit<Variable, "value"> & { value: string }>,
     scope: Variable["scope"],
@@ -324,6 +326,24 @@ const useTreeStoreBase = createWithEqualityFn<TreeStoreState>()(
           }),
         undefined,
         { type: "updateTreeData", updates: treeData },
+      );
+    },
+
+    // NOTE: what the AI detected the tree to be about. Not an edit of the
+    // user, so not an undo step and no new date, see selectUndoableState.
+    setContentDomain: (treeId: string, contentDomain: ContentDomain) => {
+      set(
+        (state) => {
+          const tree = state.trees[treeId];
+          if (!tree) {
+            warnItemNotFound("Tree", treeId);
+            return state;
+          }
+          tree.contentDomain = contentDomain;
+          return state;
+        },
+        undefined,
+        { type: "setContentDomain", treeId, contentDomain },
       );
     },
 
@@ -1363,7 +1383,8 @@ const heldTreeIds = new Set<string>();
  *
  * NOTE: the dates are not part of the undoable state, so that a new date is
  * not an undo step, see selectUndoableState. Hence an undo or a redo brings
- * back every tree with no date, and the dates are put back here. The current
+ * back every tree with no date, and the dates are put back here. The same for
+ * what a tree is about, see setContentDomain. The current
  * tree gets a new date, when it is the same tree after as before, because the
  * step then changed it.
  */
@@ -1374,7 +1395,10 @@ function stepTreeHistory(step: "undo" | "redo") {
   useTreeStoreBase.setState(
     (state) => {
       for (const tree of Object.values(state.trees)) {
-        tree.updatedAt = pastState.trees[tree.id]?.updatedAt ?? tree.updatedAt;
+        const pastTree = pastState.trees[tree.id];
+        tree.updatedAt = pastTree?.updatedAt ?? tree.updatedAt;
+        // NOTE: also not undoable, see setContentDomain
+        tree.contentDomain = pastTree?.contentDomain ?? tree.contentDomain;
       }
       const tree = state.trees[state.currentTreeId ?? ""];
       if (tree && state.currentTreeId === pastState.currentTreeId) {

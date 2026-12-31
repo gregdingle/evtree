@@ -6,6 +6,7 @@ import { useTreeStore } from "@/hooks/use-tree-store";
 import {
   SOURCE_AI,
   SOURCE_DESCRIPTION,
+  SOURCE_FOOTNOTES,
   SOURCE_SEARCH,
   convertAIStructureToDecisionTree,
   convertDecisionTreeToAIRows,
@@ -89,6 +90,7 @@ beforeEach(() => {
     },
     "Tree",
     { text: sourceText },
+    "legal",
   );
   useTreeStore.getState().loadTree(tree, false);
   // NOTE: as after a tree is generated, see CreateDialog.tsx
@@ -490,6 +492,50 @@ describe("applyChatToolCall", () => {
       values(getTree().edges).find((e) => e.data?.label === "Barred")!.data!
         .description,
     ).toBe(`Under the parol evidence rule.\n\n${SOURCE_AI}`);
+  });
+
+  test("should write the footnotes of a general tree, and cite a page of the web", () => {
+    const context = {
+      ...getContext(),
+      contentDomain: "general" as const,
+      sources: { s3: { domain: "example.org", kind: "web" as const } },
+    };
+    const run = (args: object) =>
+      applyChatToolCall(useTreeStore.getState(), context, {
+        name: "set_branch_text",
+        args: { id: "n5", askFirst: false, ...args },
+      });
+    const description = () =>
+      values(getTree().edges).find((e) => e.data?.label === "Barred")!.data!
+        .description;
+    expect(run({ reason: "From experience." }).error).toBeUndefined();
+    expect(description()).toBe(
+      `From experience.\n\n${SOURCE_FOOTNOTES.general.ai}`,
+    );
+    expect(
+      checkChatToolCall(context, {
+        name: "set_branch_text",
+        args: { id: "n5", reason: "A study.", sourceId: "s3", askFirst: false },
+      }).error,
+    ).toBeUndefined();
+    expect(run({ reason: "A study.", sourceId: "s3" }).error).toBeUndefined();
+    expect(description()).toBe(`A study.\n\n${SOURCE_SEARCH} example.org`);
+  });
+
+  test("should give no probability to the options of a decision", () => {
+    const rootId = Object.keys(aliases).find((id) => aliases[id] === "n1")!;
+    useTreeStore.setState((state) => {
+      state.trees[getTree().id]!.nodes[rootId]!.type = "decision";
+      return state;
+    });
+    const before = undoable();
+    expect(check(setProbabilities).error).toContain(
+      "is a decision of the user",
+    );
+    expect(apply(setProbabilities).error).toContain(
+      "is a decision of the user",
+    );
+    expect(undoable()).toEqual(before);
   });
 
   test("should set the fields of a node", () => {
